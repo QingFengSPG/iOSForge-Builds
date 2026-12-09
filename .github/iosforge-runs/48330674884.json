@@ -12,5 +12,8 @@
     "sha": "fc4796444b271e44a77f783af8580900edae00ec"
   },
   "source_head_sha": "ebde20326b30ce0da6cde1d5bbc1f4d947249efb",
-  "outputs": []
+  "outputs": [],
+  "cleanup_pending": {
+    "actions_record": false
+  }
 }
