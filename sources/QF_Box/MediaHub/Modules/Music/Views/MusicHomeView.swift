@@ -99,55 +99,33 @@ struct MusicHomeView: View {
         .background(
             Group {
                 NavigationLink(
+                    destination: remotePlaylistDestination,
                     isActive: Binding(
                         get: { selectedRemotePlaylist != nil },
                         set: { active in
                             if !active { selectedRemotePlaylist = nil }
                         }
                     ),
-                    destination: {
-                        if let target = selectedRemotePlaylist {
-                            MusicPlaylistDetailView(
-                                mode: .remote(
-                                    id: target.id,
-                                    platform: target.platform,
-                                    title: target.title,
-                                    coverURL: target.coverURL,
-                                    subtitle: target.subtitle
-                                ),
-                                onShowToast: showToast
-                            )
-                        }
-                    },
                     label: { EmptyView() }
                 )
 
                 NavigationLink(
+                    destination: localPlaylistDestination,
                     isActive: Binding(
                         get: { selectedLocalPlaylist != nil },
                         set: { active in
                             if !active { selectedLocalPlaylist = nil }
                         }
                     ),
-                    destination: {
-                        if let playlist = selectedLocalPlaylist {
-                            MusicPlaylistDetailView(
-                                mode: .local(playlist),
-                                onShowToast: showToast
-                            )
-                        }
-                    },
                     label: { EmptyView() }
                 )
 
                 NavigationLink(
+                    destination: MusicPlaylistDetailView(
+                        mode: .favorites,
+                        onShowToast: showToast
+                    ),
                     isActive: $navigateToFavoritesDetail,
-                    destination: {
-                        MusicPlaylistDetailView(
-                            mode: .favorites,
-                            onShowToast: showToast
-                        )
-                    },
                     label: { EmptyView() }
                 )
             }
@@ -1191,6 +1169,32 @@ struct MusicHomeView: View {
                     .padding(.bottom, 26)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var remotePlaylistDestination: some View {
+        if let target = selectedRemotePlaylist {
+            MusicPlaylistDetailView(
+                mode: .remote(
+                    id: target.id,
+                    platform: target.platform,
+                    title: target.title,
+                    coverURL: target.coverURL,
+                    subtitle: target.subtitle
+                ),
+                onShowToast: showToast
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var localPlaylistDestination: some View {
+        if let playlist = selectedLocalPlaylist {
+            MusicPlaylistDetailView(
+                mode: .local(playlist),
+                onShowToast: showToast
+            )
         }
     }
 
