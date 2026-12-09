@@ -320,6 +320,21 @@
       ],
       "retained_run_id": 48275109951,
       "retained_run_number": 10
+    },
+    {
+      "timestamp": "2026-12-09T18:03:05+08:00",
+      "cleanup_run_id": 48277042823,
+      "deleted_run_ids": [
+        48275109951
+      ],
+      "deleted_runs": [
+        {
+          "id": 48275109951,
+          "run_number": 10
+        }
+      ],
+      "retained_run_id": 48277042823,
+      "retained_run_number": 11
     }
   ],
   "build_results": [
