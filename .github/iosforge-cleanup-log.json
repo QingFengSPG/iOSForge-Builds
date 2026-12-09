@@ -141,6 +141,14 @@
       "managed_builds": 0,
       "detail": "",
       "workflow_conclusion": "success"
+    },
+    {
+      "timestamp": "2026-12-09T17:31:22+08:00",
+      "cleanup_run_id": 48271542269,
+      "result": "idle_stopped",
+      "run_number": 8,
+      "managed_builds": 0,
+      "detail": ""
     }
   ],
   "system_deletions": [
