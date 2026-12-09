@@ -10,6 +10,7 @@ protocol VideoSourceProvider: Sendable {
 enum VideoSourceError: LocalizedError {
     case invalidBaseURL(String)
     case detailNotFound
+    case invalidPayloadFormat
 
     var errorDescription: String? {
         switch self {
@@ -17,11 +18,13 @@ enum VideoSourceError: LocalizedError {
             return "无效的影视源地址: \(url)"
         case .detailNotFound:
             return "未获取到该影视的详情数据"
+        case .invalidPayloadFormat:
+            return "影视源返回数据格式无法解析"
         }
     }
 }
 
-/// 标准苹果 CMS v10 (MacCMS) JSON 接口解析器
+/// 标准苹果 CMS (MacCMS v10) JSON & XML 双格式解析器
 final class CMSParser: VideoSourceProvider, @unchecked Sendable {
     private let sourceId: String
     private let sourceName: String
@@ -40,20 +43,18 @@ final class CMSParser: VideoSourceProvider, @unchecked Sendable {
             URLQueryItem(name: "ac", value: "videolist"),
             URLQueryItem(name: "pg", value: "1")
         ])
-        let response = try await networkClient.getJSON(CMSListResponse.self, url: url, timeout: 8)
-        if let classes = response.classList, !classes.isEmpty {
-            return classes.map { VideoCategory(id: $0.typeId, name: $0.typeName) }
+        let payload = try await fetchCMSPayload(url: url, timeout: 8)
+        if !payload.categories.isEmpty {
+            return payload.categories
         }
 
-        // 部分苹果 CMS 仅在 ac=list 返回分类列表
+        // 部分苹果 CMS（含 XML 接口）仅在 ac=list 返回完整分类节点
         let fallbackURL = try buildURL(queryItems: [
             URLQueryItem(name: "ac", value: "list"),
             URLQueryItem(name: "pg", value: "1")
         ])
-        let fallbackResponse = try await networkClient.getJSON(CMSListResponse.self, url: fallbackURL, timeout: 8)
-        return (fallbackResponse.classList ?? []).map {
-            VideoCategory(id: $0.typeId, name: $0.typeName)
-        }
+        let fallbackPayload = try await fetchCMSPayload(url: fallbackURL, timeout: 8)
+        return fallbackPayload.categories
     }
 
     func fetchVideoList(categoryId: String?, page: Int) async throws -> [VideoSummary] {
@@ -66,8 +67,8 @@ final class CMSParser: VideoSourceProvider, @unchecked Sendable {
         }
 
         let url = try buildURL(queryItems: items)
-        let response = try await networkClient.getJSON(CMSListResponse.self, url: url, timeout: 8)
-        return (response.list ?? []).map { toSummary($0) }
+        let payload = try await fetchCMSPayload(url: url, timeout: 8)
+        return payload.videos.map { toSummary($0) }
     }
 
     func search(keyword: String, page: Int) async throws -> [VideoSummary] {
@@ -79,8 +80,8 @@ final class CMSParser: VideoSourceProvider, @unchecked Sendable {
             URLQueryItem(name: "wd", value: trimmed),
             URLQueryItem(name: "pg", value: String(max(1, page)))
         ])
-        let response = try await networkClient.getJSON(CMSListResponse.self, url: url, timeout: 5)
-        return (response.list ?? []).map { toSummary($0) }
+        let payload = try await fetchCMSPayload(url: url, timeout: 5)
+        return payload.videos.map { toSummary($0) }
     }
 
     func fetchVideoDetail(vodId: String) async throws -> VideoDetail {
@@ -88,38 +89,85 @@ final class CMSParser: VideoSourceProvider, @unchecked Sendable {
             URLQueryItem(name: "ac", value: "videolist"),
             URLQueryItem(name: "ids", value: vodId)
         ])
-        let response = try await networkClient.getJSON(CMSListResponse.self, url: url, timeout: 8)
-        guard let item = response.list?.first else {
+        let payload = try await fetchCMSPayload(url: url, timeout: 8)
+        guard let item = payload.videos.first else {
             throw VideoSourceError.detailNotFound
         }
 
         let playSources = Self.parsePlaySources(
-            from: item.vodPlayFrom ?? "",
-            urls: item.vodPlayUrl ?? ""
+            from: item.playFrom,
+            urls: item.playURL
         )
-        let rawDesc = item.vodContent?.isEmpty == false ? (item.vodContent ?? "") : (item.vodBlurb ?? "")
+        let rawDesc = item.content.isEmpty ? item.blurb : item.content
 
         return VideoDetail(
             sourceId: sourceId,
             sourceName: sourceName,
             vodId: item.vodId,
             title: item.vodName,
-            cover: item.vodPic ?? "",
+            cover: item.vodPic,
             desc: Self.stripHTML(rawDesc),
             playSources: playSources
         )
     }
 
+    // MARK: - Unified JSON / XML Fetch & Parse
+
+    private func fetchCMSPayload(url: URL, timeout: TimeInterval) async throws -> ParsedCMSPayload {
+        let (data, _) = try await networkClient.requestData(url: url, timeout: timeout)
+        guard !data.isEmpty else {
+            throw NetworkError.emptyData
+        }
+
+        if Self.looksLikeXML(data) {
+            return try CMSXMLParser.parse(data: data)
+        }
+
+        do {
+            let decoded = try JSONDecoder().decode(CMSListResponse.self, from: data)
+            let categories = (decoded.classList ?? []).map {
+                VideoCategory(id: $0.typeId, name: $0.typeName)
+            }
+            let videos = (decoded.list ?? []).map {
+                ParsedCMSVideo(
+                    vodId: $0.vodId,
+                    vodName: $0.vodName,
+                    vodPic: $0.vodPic ?? "",
+                    vodRemarks: $0.vodRemarks ?? "",
+                    blurb: $0.vodBlurb ?? "",
+                    content: $0.vodContent ?? "",
+                    playFrom: $0.vodPlayFrom ?? "",
+                    playURL: $0.vodPlayUrl ?? ""
+                )
+            }
+            return ParsedCMSPayload(categories: categories, videos: videos)
+        } catch {
+            throw NetworkError.decodingError(error)
+        }
+    }
+
+    private static func looksLikeXML(_ data: Data) -> Bool {
+        for byte in data {
+            // 跳过 UTF-8 BOM (EF BB BF) 及空白字符
+            if byte == 0xEF || byte == 0xBB || byte == 0xBF ||
+               byte == 0x20 || byte == 0x0A || byte == 0x0D || byte == 0x09 {
+                continue
+            }
+            return byte == UInt8(ascii: "<")
+        }
+        return false
+    }
+
     // MARK: - Helpers
 
-    private func toSummary(_ item: CMSVideoItem) -> VideoSummary {
+    private func toSummary(_ item: ParsedCMSVideo) -> VideoSummary {
         VideoSummary(
             sourceId: sourceId,
             sourceName: sourceName,
             vodId: item.vodId,
             title: item.vodName,
-            cover: item.vodPic ?? "",
-            remarks: item.vodRemarks ?? ""
+            cover: item.vodPic,
+            remarks: item.vodRemarks
         )
     }
 
@@ -194,7 +242,26 @@ final class CMSParser: VideoSourceProvider, @unchecked Sendable {
                 result.append(VideoPlaySource(name: sourceTitle, episodes: episodes))
             }
         }
-        return result
+
+        // 将直接视频流线路（如 m3u8 / mp4）优先排在网页分享线路（如 /share/）之前
+        return result.sorted { lhs, rhs in
+            let lhsDirect = isDirectStreamSource(lhs)
+            let rhsDirect = isDirectStreamSource(rhs)
+            if lhsDirect != rhsDirect {
+                return lhsDirect
+            }
+            return false
+        }
+    }
+
+    private static func isDirectStreamSource(_ source: VideoPlaySource) -> Bool {
+        if source.name.lowercased().contains("m3u8") {
+            return true
+        }
+        guard let firstURL = source.episodes.first?.url.lowercased() else {
+            return false
+        }
+        return firstURL.contains(".m3u8") || firstURL.contains(".mp4")
     }
 
     private static func stripHTML(_ html: String) -> String {
@@ -214,6 +281,157 @@ final class CMSParser: VideoSourceProvider, @unchecked Sendable {
             .replacingOccurrences(of: "&lt;", with: "<")
             .replacingOccurrences(of: "&gt;", with: ">")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+// MARK: - Unified Internal Models
+
+private struct ParsedCMSPayload {
+    let categories: [VideoCategory]
+    let videos: [ParsedCMSVideo]
+}
+
+private struct ParsedCMSVideo {
+    let vodId: String
+    let vodName: String
+    let vodPic: String
+    let vodRemarks: String
+    let blurb: String
+    let content: String
+    let playFrom: String
+    let playURL: String
+}
+
+// MARK: - MacCMS XML (<rss version="5.1">) Parser
+
+private final class CMSXMLParser: NSObject, XMLParserDelegate {
+    private var categories: [VideoCategory] = []
+    private var videos: [ParsedCMSVideo] = []
+
+    private var currentElement = ""
+    private var currentText = ""
+
+    private var isInClassSection = false
+    private var currentCategoryId: String?
+
+    private var isInVideo = false
+    private var vodId = ""
+    private var vodName = ""
+    private var vodPic = ""
+    private var vodRemarks = ""
+    private var vodContent = ""
+    private var playFlags: [String] = []
+    private var playGroups: [String] = []
+    private var currentDDFlag = ""
+
+    static func parse(data: Data) throws -> ParsedCMSPayload {
+        let delegate = CMSXMLParser()
+        let parser = XMLParser(data: data)
+        parser.delegate = delegate
+        guard parser.parse() else {
+            throw parser.parserError ?? VideoSourceError.invalidPayloadFormat
+        }
+        return ParsedCMSPayload(categories: delegate.categories, videos: delegate.videos)
+    }
+
+    func parser(
+        _ parser: XMLParser,
+        didStartElement elementName: String,
+        namespaceURI: String?,
+        qualifiedName qName: String?,
+        attributes attributeDict: [String: String] = [:]
+    ) {
+        currentElement = elementName.lowercased()
+        currentText = ""
+
+        switch currentElement {
+        case "class":
+            isInClassSection = true
+        case "ty" where isInClassSection:
+            currentCategoryId = attributeDict["id"]
+        case "video":
+            isInVideo = true
+            vodId = ""
+            vodName = ""
+            vodPic = ""
+            vodRemarks = ""
+            vodContent = ""
+            playFlags = []
+            playGroups = []
+        case "dd" where isInVideo:
+            currentDDFlag = attributeDict["flag"] ?? ""
+        default:
+            break
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        currentText += string
+    }
+
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        if let str = String(data: CDATABlock, encoding: .utf8) {
+            currentText += str
+        }
+    }
+
+    func parser(
+        _ parser: XMLParser,
+        didEndElement elementName: String,
+        namespaceURI: String?,
+        qualifiedName qName: String?
+    ) {
+        let tag = elementName.lowercased()
+        let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if isInClassSection {
+            if tag == "ty", let catId = currentCategoryId, !catId.isEmpty, !trimmed.isEmpty {
+                categories.append(VideoCategory(id: catId, name: trimmed))
+                currentCategoryId = nil
+            } else if tag == "class" {
+                isInClassSection = false
+            }
+        } else if isInVideo {
+            switch tag {
+            case "id":
+                vodId = trimmed
+            case "name":
+                vodName = trimmed
+            case "pic":
+                vodPic = trimmed
+            case "note":
+                vodRemarks = trimmed
+            case "des":
+                vodContent = trimmed
+            case "dd":
+                if !trimmed.isEmpty {
+                    let flagName = currentDDFlag.isEmpty ? "线路 \(playFlags.count + 1)" : currentDDFlag
+                    playFlags.append(flagName)
+                    playGroups.append(trimmed)
+                }
+                currentDDFlag = ""
+            case "video":
+                if !vodId.isEmpty {
+                    videos.append(
+                        ParsedCMSVideo(
+                            vodId: vodId,
+                            vodName: vodName.isEmpty ? "未命名" : vodName,
+                            vodPic: vodPic,
+                            vodRemarks: vodRemarks,
+                            blurb: "",
+                            content: vodContent,
+                            playFrom: playFlags.joined(separator: "$$$"),
+                            playURL: playGroups.joined(separator: "$$$")
+                        )
+                    )
+                }
+                isInVideo = false
+            default:
+                break
+            }
+        }
+
+        currentText = ""
     }
 }
 

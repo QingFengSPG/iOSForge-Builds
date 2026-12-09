@@ -239,6 +239,49 @@ final class DatabaseManager: @unchecked Sendable {
             )
         }
 
+        migrator.registerMigration("v2_builtin_video_sources") { db in
+            let builtInSources: [VideoSourceConfig] = [
+                VideoSourceConfig(
+                    id: "builtin_maotai_josn",
+                    name: "茅台资源 (综合)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/at/josn/",
+                    isEnabled: true,
+                    sortOrder: 0
+                ),
+                VideoSourceConfig(
+                    id: "builtin_maotai_xmlsea",
+                    name: "茅台资源 (海洋/飞飞/赞片)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/at/xmlsea/",
+                    isEnabled: false,
+                    sortOrder: 1
+                ),
+                VideoSourceConfig(
+                    id: "builtin_maotai_xml",
+                    name: "茅台资源 (苹果CMS XML)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/at/xml/",
+                    isEnabled: false,
+                    sortOrder: 2
+                ),
+                VideoSourceConfig(
+                    id: "builtin_maotai_mtyun_xml",
+                    name: "茅台资源 (多米 mtyun)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/from/mtyun/at/xml/",
+                    isEnabled: false,
+                    sortOrder: 3
+                )
+            ]
+
+            for source in builtInSources {
+                if try VideoSourceConfig.fetchOne(db, key: source.id) == nil {
+                    try source.insert(db)
+                }
+            }
+        }
+
         return migrator
     }
 }

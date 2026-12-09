@@ -4,6 +4,7 @@ import GRDB
 import MediaPlayer
 import SwiftUI
 import UIKit
+import WebKit
 
 #if canImport(KSPlayer)
 import KSPlayer
@@ -14,6 +15,7 @@ import KSPlayer
 enum VideoEngineBackend: String {
     case avPlayer = "AVPlayer"
     case ksPlayer = "KSPlayer"
+    case webEmbed = "WebPlayer"
 
     static func requiresFallback(for url: URL) -> Bool {
         let ext = url.pathExtension.lowercased()
@@ -21,6 +23,18 @@ enum VideoEngineBackend: String {
         let unsupportedExtensions: Set<String> = ["mkv", "flv", "avi", "rmvb", "wmv", "f4v", "mpg", "mpeg"]
         let unsupportedSchemes: Set<String> = ["rtmp", "rtsp"]
         return unsupportedExtensions.contains(ext) || unsupportedSchemes.contains(scheme)
+    }
+
+    static func isWebSharePage(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        let path = url.path.lowercased()
+        if ["html", "htm", "php", "asp", "aspx", "jsp"].contains(ext) {
+            return true
+        }
+        if ext.isEmpty && (path.contains("/share/") || path.contains("/play/") || path.contains("/player")) {
+            return true
+        }
+        return false
     }
 }
 
@@ -117,7 +131,9 @@ final class HybridVideoPlayerViewModel: ObservableObject {
             pendingInitialSeekTime = nil
         }
 
-        if VideoEngineBackend.requiresFallback(for: url) {
+        if VideoEngineBackend.isWebSharePage(url) {
+            switchToWebEmbed(url: url)
+        } else if VideoEngineBackend.requiresFallback(for: url) {
             switchToKSPlayer(url: url)
         } else {
             startAVPlayer(url: url)
@@ -271,6 +287,17 @@ final class HybridVideoPlayerViewModel: ObservableObject {
         isPlaying = false
         errorMessage = "当前流媒体格式（\(url.pathExtension.uppercased())）需要启用 KSPlayer SPM 依赖以进行软解播放"
         #endif
+    }
+
+    private func switchToWebEmbed(url: URL) {
+        cleanupAVPlayerObservers()
+        avPlayer.pause()
+        avPlayer.replaceCurrentItem(with: nil)
+        backend = .webEmbed
+        isPiPPossible = false
+        isBuffering = false
+        isPlaying = true
+        showHUD("已切换网页播放线路")
     }
 
     private func setupTimeObserver() {
@@ -595,99 +622,101 @@ struct HybridVideoPlayerView: View {
 
             Spacer()
 
-            // 底部控制栏
-            VStack(spacing: 10) {
-                let displayedTime = isDraggingSlider ? sliderTime : viewModel.currentTime
-                let maxDur = max(viewModel.duration, 1)
+            // 底部控制栏（网页内嵌线路使用网页自身播控条）
+            if viewModel.backend != .webEmbed {
+                VStack(spacing: 10) {
+                    let displayedTime = isDraggingSlider ? sliderTime : viewModel.currentTime
+                    let maxDur = max(viewModel.duration, 1)
 
-                HStack(spacing: 10) {
-                    Text(formatTime(displayedTime))
-                        .font(.caption.monospacedDigit())
-                        .foregroundColor(.white)
+                    HStack(spacing: 10) {
+                        Text(formatTime(displayedTime))
+                            .font(.caption.monospacedDigit())
+                            .foregroundColor(.white)
 
-                    Slider(
-                        value: Binding(
-                            get: { min(displayedTime, maxDur) },
-                            set: { sliderTime = $0 }
-                        ),
-                        in: 0...maxDur,
-                        onEditingChanged: { editing in
-                            isDraggingSlider = editing
-                            if editing {
-                                autoHideTask?.cancel()
-                                viewModel.beginScrubbing()
-                            } else {
-                                viewModel.endScrubbing(at: sliderTime)
-                                scheduleAutoHideControls()
+                        Slider(
+                            value: Binding(
+                                get: { min(displayedTime, maxDur) },
+                                set: { sliderTime = $0 }
+                            ),
+                            in: 0...maxDur,
+                            onEditingChanged: { editing in
+                                isDraggingSlider = editing
+                                if editing {
+                                    autoHideTask?.cancel()
+                                    viewModel.beginScrubbing()
+                                } else {
+                                    viewModel.endScrubbing(at: sliderTime)
+                                    scheduleAutoHideControls()
+                                }
                             }
+                        )
+                        .tint(.accentColor)
+
+                        Text(viewModel.duration > 0 ? formatTime(viewModel.duration) : "--:--")
+                            .font(.caption.monospacedDigit())
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+
+                    HStack(spacing: 18) {
+                        Button {
+                            viewModel.togglePlayPause()
+                            scheduleAutoHideControls()
+                        } label: {
+                            Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.title3)
+                                .foregroundColor(.white)
+                                .frame(width: 36, height: 36)
                         }
-                    )
-                    .tint(.accentColor)
 
-                    Text(viewModel.duration > 0 ? formatTime(viewModel.duration) : "--:--")
-                        .font(.caption.monospacedDigit())
-                        .foregroundColor(.white.opacity(0.85))
-                }
+                        Button {
+                            viewModel.playNextEpisode()
+                            scheduleAutoHideControls()
+                        } label: {
+                            Image(systemName: "forward.end.fill")
+                                .font(.body)
+                                .foregroundColor(
+                                    viewModel.playSource.episodes.indices.contains(viewModel.currentEpisodeIndex + 1)
+                                        ? .white
+                                        : .white.opacity(0.35)
+                                )
+                                .frame(width: 36, height: 36)
+                        }
+                        .disabled(!viewModel.playSource.episodes.indices.contains(viewModel.currentEpisodeIndex + 1))
 
-                HStack(spacing: 18) {
-                    Button {
-                        viewModel.togglePlayPause()
-                        scheduleAutoHideControls()
-                    } label: {
-                        Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title3)
-                            .foregroundColor(.white)
-                            .frame(width: 36, height: 36)
-                    }
+                        Spacer()
 
-                    Button {
-                        viewModel.playNextEpisode()
-                        scheduleAutoHideControls()
-                    } label: {
-                        Image(systemName: "forward.end.fill")
-                            .font(.body)
-                            .foregroundColor(
-                                viewModel.playSource.episodes.indices.contains(viewModel.currentEpisodeIndex + 1)
-                                    ? .white
-                                    : .white.opacity(0.35)
-                            )
-                            .frame(width: 36, height: 36)
-                    }
-                    .disabled(!viewModel.playSource.episodes.indices.contains(viewModel.currentEpisodeIndex + 1))
-
-                    Spacer()
-
-                    Menu {
-                        ForEach([Float(0.75), 1.0, 1.25, 1.5, 2.0], id: \.self) { rate in
-                            Button("\(String(format: "%.2g", rate))x") {
-                                viewModel.setPlaybackRate(rate)
+                        Menu {
+                            ForEach([Float(0.75), 1.0, 1.25, 1.5, 2.0], id: \.self) { rate in
+                                Button("\(String(format: "%.2g", rate))x") {
+                                    viewModel.setPlaybackRate(rate)
+                                }
                             }
+                        } label: {
+                            Text("\(String(format: "%.2g", viewModel.playbackRate))x")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.white.opacity(0.18), in: Capsule())
                         }
-                    } label: {
-                        Text("\(String(format: "%.2g", viewModel.playbackRate))x")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.18), in: Capsule())
-                    }
 
-                    Button {
-                        showEpisodesSheet = true
-                    } label: {
-                        Label("选集", systemImage: "list.bullet")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.18), in: Capsule())
+                        Button {
+                            showEpisodesSheet = true
+                        } label: {
+                            Label("选集", systemImage: "list.bullet")
+                                .font(.caption.weight(.semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(Color.white.opacity(0.18), in: Capsule())
+                        }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+                .padding(.top, 10)
+                .background(Color.black.opacity(0.5))
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-            .padding(.top, 10)
-            .background(Color.black.opacity(0.5))
         }
     }
 
@@ -822,6 +851,9 @@ private final class PlayerContainerUIView: UIView {
     private var loadedKSURL: String?
     #endif
 
+    private var webEmbedView: WKWebView?
+    private var loadedWebURL: String?
+
     var onSingleTap: (() -> Void)?
     var onDoubleTap: (() -> Void)?
 
@@ -852,17 +884,47 @@ private final class PlayerContainerUIView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         playerLayer.frame = bounds
+        webEmbedView?.frame = bounds
         #if canImport(KSPlayer)
         ksPlayerView?.frame = bounds
         #endif
     }
 
     func syncBackend() {
-        let isAV = viewModel.backend == .avPlayer
-        playerLayer.isHidden = !isAV
+        let backend = viewModel.backend
+        playerLayer.isHidden = (backend != .avPlayer)
+        gestureRecognizers?.forEach { $0.isEnabled = (backend != .webEmbed) }
+
+        if backend == .webEmbed, let ep = viewModel.currentEpisode, let url = URL(string: ep.url) {
+            if webEmbedView == nil {
+                let config = WKWebViewConfiguration()
+                config.allowsInlineMediaPlayback = true
+                config.allowsPictureInPictureMediaPlayback = true
+                config.mediaTypesRequiringUserActionForPlayback = []
+                let webView = WKWebView(frame: bounds, configuration: config)
+                webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                webView.backgroundColor = .black
+                webView.isOpaque = false
+                webView.customUserAgent = NetworkClient.defaultUserAgent
+                webView.navigationDelegate = self
+                addSubview(webView)
+                webEmbedView = webView
+            }
+            if loadedWebURL != ep.url {
+                loadedWebURL = ep.url
+                webEmbedView?.load(URLRequest(url: url))
+            }
+            webEmbedView?.isHidden = false
+        } else {
+            webEmbedView?.isHidden = true
+            if loadedWebURL != nil {
+                loadedWebURL = nil
+                webEmbedView?.loadHTMLString("", baseURL: nil)
+            }
+        }
 
         #if canImport(KSPlayer)
-        if !isAV, let ep = viewModel.currentEpisode, let url = URL(string: ep.url) {
+        if backend == .ksPlayer, let ep = viewModel.currentEpisode, let url = URL(string: ep.url) {
             if ksPlayerView == nil {
                 KSOptions.firstPlayerType = KSMEPlayer.self
                 let ksView = IOSVideoPlayerView()
@@ -1004,5 +1066,24 @@ private final class PlayerContainerUIView: UIView {
     private func formatShortTime(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
         return String(format: "%02d:%02d", total / 60, total % 60)
+    }
+}
+
+extension PlayerContainerUIView: WKNavigationDelegate {
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        guard let url = navigationAction.request.url else {
+            decisionHandler(.cancel)
+            return
+        }
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "http" || scheme == "https" || url.absoluteString == "about:blank" {
+            decisionHandler(.allow)
+        } else {
+            decisionHandler(.cancel)
+        }
     }
 }

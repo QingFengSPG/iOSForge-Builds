@@ -200,7 +200,7 @@ private struct VideoSourceEditorSheet: View {
                 Section {
                     TextField("源名称（例如：示例资源站）", text: $name)
                     Picker("源类型", selection: $type) {
-                        Text("苹果 CMS JSON").tag("cms_json")
+                        Text("苹果 CMS (JSON/XML)").tag("cms_json")
                         Text("JS 扩展脚本").tag("js_script")
                     }
                     .pickerStyle(.segmented)
@@ -217,7 +217,7 @@ private struct VideoSourceEditorSheet: View {
                     } header: {
                         Text("CMS API 根地址")
                     } footer: {
-                        Text("支持标准 MacCMS v10 JSON 接口，客户端会自动拼接 ?ac=videolist 等查询参数。")
+                        Text("同时兼容标准苹果 CMS JSON 与 XML (<rss version=\"5.1\">) 采集接口。")
                     }
                 } else {
                     Section {
