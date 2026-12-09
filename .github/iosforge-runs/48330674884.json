@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "run_id": 48330674884,
+  "repository": "QingFengSPG/iOSForge-Builds",
+  "branch": "main",
+  "request_id": "bd69e1e0d8174834d19db618",
+  "build_type": "ipa",
+  "notify_via_github": false,
+  "created_at": "2026-12-09T14:59:52Z",
+  "source": {
+    "path": "sources/QF_Box",
+    "sha": "fc4796444b271e44a77f783af8580900edae00ec"
+  },
+  "source_head_sha": "ebde20326b30ce0da6cde1d5bbc1f4d947249efb",
+  "outputs": []
+}
