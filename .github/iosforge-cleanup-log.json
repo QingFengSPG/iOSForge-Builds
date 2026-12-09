@@ -3,5 +3,22 @@
   "date": "2026-12-10",
   "timezone": "Asia/Shanghai",
   "entries": [],
-  "checks": []
+  "checks": [],
+  "system_deletions": [
+    {
+      "timestamp": "2026-12-10T00:13:17+08:00",
+      "cleanup_run_id": 48346183530,
+      "deleted_run_ids": [
+        48339458689
+      ],
+      "deleted_runs": [
+        {
+          "id": 48339458689,
+          "run_number": 22
+        }
+      ],
+      "retained_run_id": 48346183530,
+      "retained_run_number": 23
+    }
+  ]
 }
