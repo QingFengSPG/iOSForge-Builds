@@ -33,5 +33,44 @@
         "notice": ""
       }
     ]
+  },
+  "cleanup_pending": {
+    "actions_record": true,
+    "result": {
+      "repository": "QingFengSPG/iOSForge-Builds",
+      "id": 48266684832,
+      "run_number": 5,
+      "name": "iOSForge · ipa · main · 1c5bec45ad74491306142f3a",
+      "display_title": "iOSForge · ipa · main · 1c5bec45ad74491306142f3a",
+      "path": ".github/workflows/build.yml",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "58b60b15cbf368916e3ace1043cc1aed9cd048aa",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 1,
+      "request_id": "1c5bec45ad74491306142f3a",
+      "build_type": "ipa",
+      "created_at": "2026-12-09T09:02:37Z",
+      "completed_at": "2026-12-09T09:16:34Z",
+      "archived": true,
+      "diagnostic_jobs": [
+        {
+          "id": 148173913647,
+          "name": "Build iOS 15+ IPA",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "number": 4,
+              "name": "Build and package IPA",
+              "conclusion": "failure"
+            }
+          ],
+          "text": "2026-12-09T09:14:04.7405930Z     cd /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/SourcePackages/checkouts/GRDB.swift\n2026-12-09T09:14:04.7407660Z     /bin/chmod -RH u+w,go-w,a+rX /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/GRDB_GRDB.bundle\n2026-12-09T09:14:04.7408530Z \n2026-12-09T09:14:04.7409500Z RegisterExecutionPolicyException /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/GRDB_GRDB.bundle (in target 'GRDB_GRDB' from project 'GRDB')\n2026-12-09T09:14:04.7410870Z     cd /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/SourcePackages/checkouts/GRDB.swift\n2026-12-09T09:14:04.7412140Z     builtin-RegisterExecutionPolicyException /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/GRDB_GRDB.bundle\n2026-12-09T09:14:04.7413080Z \n2026-12-09T09:14:04.7413890Z Touch /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/GRDB_GRDB.bundle (in target 'GRDB_GRDB' from project 'GRDB')\n2026-12-09T09:14:04.7415180Z     cd /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/SourcePackages/checkouts/GRDB.swift\n2026-12-09T09:14:04.7416300Z     /usr/bin/touch -c /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/IntermediateBuildFilesPath/UninstalledProducts/iphoneos/GRDB_GRDB.bundle\n2026-12-09T09:14:04.7417100Z \n2026-12-09T09:14:04.9990870Z     cd /Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box/MediaHub.xcodeproj\n2026-12-09T09:14:05.0126770Z     builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name SwiftSoup -O -whole-module-optimization -enforce-exclusivity\\=checked @/Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/IntermediateBuildFilesPath/SwiftSoup.build/Release-iphoneos/SwiftSoup.build/Objects-normal/arm64/SwiftSoup.SwiftFileList -DSWIFT_PACKAGE -DXcode -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk -target arm64-apple-ios15.0 -g -module-cache-path /Users/runner/Library/Developer/Xcode/DerivedData/ModuleCache.noindex -Xfrontend -serialize-debugging-options -suppress-warnings -swift-version 6 -I /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/BuildProductsPath/Release-iphoneos -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/usr/lib -F /Users/runner/Library/Developer/Xcode/DerivedData/MediaHub-hdeuiijvpzhaiccwhpizlgxrsbai/Build/Intermediates.noindex/ArchiveIntermediates/MediaHub/BuildProductsPath/Release-iphoneos -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.5.sdk/Developer/Library/Frameworks -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/Library/Developer/Xcode/DerivedData/SDKStatC\n[…摘要已截断…]\nuse SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-O, expected -Onone (in target 'MediaHub' from project 'MediaHub')\n2026-12-09T09:16:18.9533480Z note: Disabling previews because SWIFT_VERSION is set and SWIFT_OPTIMIZATION_LEVEL=-Owholemodule, expected -Onone (in target 'GRDB' from project 'GRDB')\n2026-12-09T09:16:18.9758450Z error: Command failed with exit code 65: /usr/bin/xcodebuild -project /Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box/MediaHub.xcodeproj -scheme MediaHub -configuration Release -sdk iphoneos -destination generic/platform=iOS -archivePath /Users/runner/work/iOSForge-Builds/iOSForge-Builds/dist/.iosforge-jgsu59k8/App.xcarchive archive IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE=\n2026-12-09T09:16:18.9783350Z IPA 工程：sources/QF_Box/MediaHub.xcodeproj；Scheme：MediaHub\n2026-12-09T09:16:18.9785710Z $ /usr/bin/xcodebuild -project /Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box/MediaHub.xcodeproj -scheme MediaHub -configuration Release -sdk iphoneos -destination generic/platform=iOS -archivePath /Users/runner/work/iOSForge-Builds/iOSForge-Builds/dist/.iosforge-jgsu59k8/App.xcarchive archive IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE=\n2026-12-09T09:16:19.0212730Z ##[error]Process completed with exit code 1.\n2026-12-09T09:16:19.0511270Z Post job cleanup.\n2026-12-09T09:16:19.0515900Z ##[start-action display=Run actions/setup-python@v5;id=__afa9e9ca-67f8-447e-9632-4e691e223d24.__actions_setup-python]\n2026-12-09T09:16:19.0518180Z ##[end-action id=__afa9e9ca-67f8-447e-9632-4e691e223d24.__actions_setup-python;outcome=skipped;conclusion=skipped;duration_ms=0]\n2026-12-09T09:16:19.0598350Z Post job cleanup.\n2026-12-09T09:16:19.5868060Z [command]/opt/homebrew/bin/git version",
+          "notice": ""
+        }
+      ]
+    }
   }
 }
