@@ -9,33 +9,67 @@ final class MainTabBarController: UITabBarController {
         static let miniPlayerHorizontalInset: CGFloat = 12
         static let miniPlayerBottomSpacing: CGFloat = 8
         static let miniPlayerAdditionalInset: CGFloat = miniPlayerHeight + miniPlayerBottomSpacing * 2
+        static let tabDotSize: CGFloat = 4
     }
 
     private let miniPlayerView = MiniPlayerView()
-    private var isMiniPlayerVisible = true
+    private let activeTabDotView: UIView = {
+        let view = UIView()
+        view.backgroundColor = AppTheme.emeraldUI
+        view.layer.cornerRadius = Layout.tabDotSize / 2
+        view.isUserInteractionEnabled = false
+        return view
+    }()
+
+    private var splashHostingController: UIHostingController<WelcomeSplashView>?
+    private var isMiniPlayerVisible = false
     private var cancellables = Set<AnyCancellable>()
 
     // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        delegate = self
         configureAppearance()
         configureTabs()
         configureMiniPlayer()
+        configureTabIndicatorDot()
         bindAudioPlayer()
         updateChildSafeAreaInsets()
+        presentWelcomeSplashIfNeeded()
     }
 
-    // MARK: - Appearance (iOS 15+ Native Material)
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateActiveTabDotPosition(animated: false)
+    }
+
+    // MARK: - Appearance
 
     private func configureAppearance() {
         let tabAppearance = UITabBarAppearance()
-        tabAppearance.configureWithDefaultBackground()
+        tabAppearance.configureWithOpaqueBackground()
+        tabAppearance.backgroundColor = AppTheme.cardUI
+        tabAppearance.shadowColor = AppTheme.hairlineUI
+
+        let itemAppearance = tabAppearance.stackedLayoutAppearance
+        itemAppearance.selected.iconColor = AppTheme.emeraldUI
+        itemAppearance.selected.titleTextAttributes = [
+            .foregroundColor: AppTheme.emeraldUI,
+            .font: UIFont.systemFont(ofSize: 10.5, weight: .semibold)
+        ]
+        itemAppearance.normal.iconColor = .secondaryLabel
+        itemAppearance.normal.titleTextAttributes = [
+            .foregroundColor: UIColor.secondaryLabel,
+            .font: UIFont.systemFont(ofSize: 10.5, weight: .medium)
+        ]
+
         tabBar.standardAppearance = tabAppearance
         if #available(iOS 15.0, *) {
             tabBar.scrollEdgeAppearance = tabAppearance
         }
-        tabBar.tintColor = UIColor(named: "AccentColor") ?? .systemBlue
+        tabBar.tintColor = AppTheme.emeraldUI
+        tabBar.unselectedItemTintColor = .secondaryLabel
     }
 
     // MARK: - Tabs Setup
@@ -52,8 +86,8 @@ final class MainTabBarController: UITabBarController {
         let musicNav = makeTabNavigationController(
             rootView: MusicHomeView(),
             title: "音乐",
-            imageName: "music.note",
-            selectedImageName: "music.note",
+            imageName: "headphones",
+            selectedImageName: "headphones",
             tag: 1
         )
 
@@ -67,9 +101,9 @@ final class MainTabBarController: UITabBarController {
 
         let settingsNav = makeTabNavigationController(
             rootView: SettingsView(),
-            title: "设置",
-            imageName: "gearshape",
-            selectedImageName: "gearshape.fill",
+            title: "我的",
+            imageName: "person",
+            selectedImageName: "person.fill",
             tag: 3
         )
 
@@ -85,17 +119,21 @@ final class MainTabBarController: UITabBarController {
     ) -> UINavigationController {
         let hostingController = UIHostingController(rootView: rootView)
         hostingController.title = title
-        hostingController.navigationItem.largeTitleDisplayMode = .always
 
         let navController = UINavigationController(rootViewController: hostingController)
-        navController.navigationBar.prefersLargeTitles = true
+        navController.navigationBar.prefersLargeTitles = false
+        navController.setNavigationBarHidden(true, animated: false)
+        navController.interactivePopGestureRecognizer?.delegate = nil
         navController.delegate = self
 
         let navAppearance = UINavigationBarAppearance()
-        navAppearance.configureWithDefaultBackground()
+        navAppearance.configureWithOpaqueBackground()
+        navAppearance.backgroundColor = AppTheme.canvasUI
+        navAppearance.shadowColor = .clear
         navController.navigationBar.standardAppearance = navAppearance
         navController.navigationBar.compactAppearance = navAppearance
         navController.navigationBar.scrollEdgeAppearance = navAppearance
+        navController.navigationBar.tintColor = AppTheme.emeraldUI
 
         navController.tabBarItem = UITabBarItem(
             title: title,
@@ -107,10 +145,40 @@ final class MainTabBarController: UITabBarController {
         return navController
     }
 
+    // MARK: - Active Tab Emerald Dot
+
+    private func configureTabIndicatorDot() {
+        tabBar.addSubview(activeTabDotView)
+    }
+
+    private func updateActiveTabDotPosition(animated: Bool) {
+        let count = max(1, viewControllers?.count ?? 4)
+        let tabWidth = tabBar.bounds.width / CGFloat(count)
+        let centerX = tabWidth * (CGFloat(selectedIndex) + 0.5)
+        let dotY: CGFloat = 45.5
+
+        let targetFrame = CGRect(
+            x: centerX - Layout.tabDotSize / 2,
+            y: dotY,
+            width: Layout.tabDotSize,
+            height: Layout.tabDotSize
+        )
+
+        if animated {
+            UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseInOut]) {
+                self.activeTabDotView.frame = targetFrame
+            }
+        } else {
+            activeTabDotView.frame = targetFrame
+        }
+    }
+
     // MARK: - Global Floating MiniPlayer
 
     private func configureMiniPlayer() {
         miniPlayerView.translatesAutoresizingMaskIntoConstraints = false
+        miniPlayerView.alpha = 0
+        miniPlayerView.isUserInteractionEnabled = false
         view.addSubview(miniPlayerView)
 
         NSLayoutConstraint.activate([
@@ -128,13 +196,6 @@ final class MainTabBarController: UITabBarController {
             ),
             miniPlayerView.heightAnchor.constraint(equalToConstant: Layout.miniPlayerHeight)
         ])
-
-        miniPlayerView.configure(
-            title: "未在播放",
-            subtitle: "前往音乐页搜索或导入歌单",
-            artwork: nil,
-            isPlaying: false
-        )
 
         miniPlayerView.onTapCard = { [weak self] in
             self?.presentFullPlayerModal()
@@ -167,14 +228,11 @@ final class MainTabBarController: UITabBarController {
                     artwork: artwork,
                     isPlaying: isPlaying
                 )
+                let shouldShow = !(self.selectedTopViewControllerHidesBottomBar())
+                self.setMiniPlayerVisible(shouldShow, animated: true)
             } else {
-                self.miniPlayerView.configure(
-                    title: "未在播放",
-                    subtitle: "轻点音乐页曲目开始播放",
-                    artwork: nil,
-                    isPlaying: false
-                )
                 self.miniPlayerView.setProgress(0)
+                self.setMiniPlayerVisible(false, animated: true)
             }
         }
         .store(in: &cancellables)
@@ -187,6 +245,13 @@ final class MainTabBarController: UITabBarController {
                 self.miniPlayerView.setProgress(ratio)
             }
             .store(in: &cancellables)
+    }
+
+    private func selectedTopViewControllerHidesBottomBar() -> Bool {
+        if let nav = selectedViewController as? UINavigationController {
+            return nav.topViewController?.hidesBottomBarWhenPushed ?? false
+        }
+        return selectedViewController?.hidesBottomBarWhenPushed ?? false
     }
 
     func setMiniPlayerVisible(_ visible: Bool, animated: Bool = true) {
@@ -228,18 +293,52 @@ final class MainTabBarController: UITabBarController {
         }
         present(fullPlayerVC, animated: true)
     }
+
+    // MARK: - Opening Welcome Splash
+
+    private func presentWelcomeSplashIfNeeded() {
+        let splashView = WelcomeSplashView { [weak self] in
+            guard let self, let splashVC = self.splashHostingController else { return }
+            splashVC.willMove(toParent: nil)
+            splashVC.view.removeFromSuperview()
+            splashVC.removeFromParent()
+            self.splashHostingController = nil
+        }
+
+        let host = UIHostingController(rootView: splashView)
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(host)
+        view.addSubview(host.view)
+
+        NSLayoutConstraint.activate([
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
+
+        host.didMove(toParent: self)
+        splashHostingController = host
+    }
 }
 
-// MARK: - UINavigationControllerDelegate
+// MARK: - UITabBarControllerDelegate & UINavigationControllerDelegate
 
-extension MainTabBarController: UINavigationControllerDelegate {
+extension MainTabBarController: UITabBarControllerDelegate, UINavigationControllerDelegate {
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        updateActiveTabDotPosition(animated: true)
+    }
+
     func navigationController(
         _ navigationController: UINavigationController,
         willShow viewController: UIViewController,
         animated: Bool
     ) {
-        // 当二级页面隐藏底部 TabBar 时，同步隐藏全局悬浮 MiniPlayer
-        let shouldShowMiniPlayer = !viewController.hidesBottomBarWhenPushed
+        let isRoot = navigationController.viewControllers.first === viewController
+        navigationController.setNavigationBarHidden(isRoot, animated: animated)
+
+        let hasTrack = AudioPlayerManager.shared.currentTrack != nil
+        let shouldShowMiniPlayer = hasTrack && !viewController.hidesBottomBarWhenPushed
         setMiniPlayerVisible(shouldShowMiniPlayer, animated: animated)
     }
 }

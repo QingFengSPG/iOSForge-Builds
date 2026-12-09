@@ -52,7 +52,7 @@ struct VideoDetailView: View {
                 detailContent(detail)
             }
         }
-        .background(Color(.systemBackground))
+        .background(AppTheme.canvas.ignoresSafeArea())
         .navigationTitle(summary.title)
         .navigationBarTitleDisplayMode(.inline)
         .nativeHalfSheet(isPresented: $showEpisodeSheet, detents: [.medium(), .large()]) {
@@ -83,99 +83,88 @@ struct VideoDetailView: View {
         }
     }
 
-    // MARK: - Editorial Detail Layout
+    // MARK: - Detail Layout
 
     @ViewBuilder
     private func detailContent(_ detail: VideoDetail) -> some View {
         let coverURLString = detail.cover.isEmpty ? summary.cover : detail.cover
 
-        VStack(alignment: .leading, spacing: 22) {
-            ZStack(alignment: .bottom) {
-                // 柔和自适应海报底色材质
-                if let url = URL(string: coverURLString), !coverURLString.isEmpty {
-                    AsyncImage(url: url) { phase in
-                        if case .success(let image) = phase {
-                            image
-                                .resizable()
-                                .scaledToFill()
-                                .blur(radius: 40)
-                                .opacity(0.28)
-                        }
-                    }
-                    .frame(height: 220)
-                    .clipped()
-                    .overlay(.regularMaterial)
-                    .mask(
-                        LinearGradient(
-                            colors: [.black, .black.opacity(0.4), .clear],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                }
+        VStack(alignment: .leading, spacing: 16) {
+            // 顶部信息卡片
+            HStack(alignment: .top, spacing: 14) {
+                posterView(urlString: coverURLString)
 
-                HStack(alignment: .bottom, spacing: 16) {
-                    posterView(urlString: coverURLString)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(detail.title)
+                        .font(.title3.weight(.bold))
+                        .foregroundColor(.primary)
+                        .lineLimit(2)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(detail.title)
-                            .font(.title3.weight(.bold))
-                            .foregroundColor(.primary)
-                            .lineLimit(2)
+                    HStack(spacing: 6) {
+                        Text(detail.sourceName)
+                            .font(.caption.weight(.medium))
+                            .foregroundColor(AppTheme.emerald)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(AppTheme.emeraldSoftFill, in: Capsule())
 
-                        HStack(spacing: 8) {
-                            Text(detail.sourceName)
+                        if let record = watchRecord, record.introSkipSec > 0 {
+                            Text("跳片头 \(Int(record.introSkipSec))s")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Color(.secondarySystemFill), in: Capsule())
-
-                            if let record = watchRecord, record.introSkipSec > 0 {
-                                Text("跳片头 \(Int(record.introSkipSec))s")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-
-                        Spacer(minLength: 4)
-
-                        HStack(spacing: 10) {
-                            Button {
-                                let targetEp = watchRecord?.lastEpisodeIndex ?? 0
-                                launchPlayer(detail: detail, sourceIndex: selectedSourceIndex, episodeIndex: targetEp)
-                            } label: {
-                                Label(
-                                    watchRecord != nil ? "继续第\((watchRecord?.lastEpisodeIndex ?? 0) + 1)集" : "立即播放",
-                                    systemImage: "play.fill"
-                                )
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 4)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(detail.playSources.isEmpty)
-
-                            Button {
-                                Task { await toggleFavorite(detail: detail) }
-                            } label: {
-                                Image(systemName: (watchRecord?.isFavorite ?? false) ? "heart.fill" : "heart")
-                                    .font(.body)
-                                    .foregroundColor((watchRecord?.isFavorite ?? false) ? .red : .primary)
-                                    .frame(width: 24, height: 24)
-                            }
-                            .buttonStyle(.bordered)
                         }
                     }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-            }
 
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 10) {
+                        Button {
+                            let targetEp = watchRecord?.lastEpisodeIndex ?? 0
+                            launchPlayer(detail: detail, sourceIndex: selectedSourceIndex, episodeIndex: targetEp)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "play.fill")
+                                    .font(.caption.weight(.bold))
+                                Text(watchRecord != nil ? "继续第\((watchRecord?.lastEpisodeIndex ?? 0) + 1)集" : "立即播放")
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            .foregroundColor(AppTheme.primaryPillText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(AppTheme.primaryPillFill, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(detail.playSources.isEmpty)
+
+                        Button {
+                            Task { await toggleFavorite(detail: detail) }
+                        } label: {
+                            Image(systemName: (watchRecord?.isFavorite ?? false) ? "heart.fill" : "heart")
+                                .font(.body)
+                                .foregroundColor((watchRecord?.isFavorite ?? false) ? .red : .primary)
+                                .frame(width: 40, height: 40)
+                                .background(AppTheme.canvas, in: Circle())
+                                .overlay(Circle().stroke(AppTheme.hairline, lineWidth: 0.8))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(16)
+            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(AppTheme.hairline, lineWidth: 0.8)
+            )
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+
+            // 简介卡片
             if !detail.desc.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("简介")
-                        .font(.headline)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(.primary)
 
                     Text(detail.desc)
                         .font(.subheadline)
@@ -189,45 +178,61 @@ struct VideoDetailView: View {
                         }
                     }
                     .font(.caption.weight(.medium))
+                    .foregroundColor(AppTheme.emerald)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(AppTheme.hairline, lineWidth: 0.8)
+                )
                 .padding(.horizontal, 16)
             }
 
-            if detail.playSources.isEmpty {
-                Text("暂无可用播放线路")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 16)
-            } else {
-                VStack(alignment: .leading, spacing: 14) {
+            // 线路与选集卡片
+            VStack(alignment: .leading, spacing: 14) {
+                if detail.playSources.isEmpty {
+                    Text("暂无可用播放线路")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .padding(16)
+                } else {
                     HStack {
                         Text("选集与线路")
-                            .font(.headline)
+                            .font(.subheadline.weight(.semibold))
                         Spacer()
                         Button("全部选集") {
                             showEpisodeSheet = true
                         }
-                        .font(.subheadline)
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(AppTheme.emerald)
                     }
                     .padding(.horizontal, 16)
+                    .padding(.top, 16)
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(Array(detail.playSources.enumerated()), id: \.offset) { idx, src in
+                                let isSelected = idx == selectedSourceIndex
                                 Button {
                                     selectedSourceIndex = idx
                                 } label: {
                                     Text(src.name)
-                                        .font(.subheadline.weight(.medium))
+                                        .font(.caption.weight(.semibold))
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 7)
                                         .background(
-                                            idx == selectedSourceIndex
-                                                ? Color.accentColor
-                                                : Color(.secondarySystemFill),
+                                            isSelected ? AppTheme.emeraldSoftFill : AppTheme.canvas,
                                             in: Capsule()
                                         )
-                                        .foregroundColor(idx == selectedSourceIndex ? .white : .primary)
+                                        .overlay(
+                                            Capsule().stroke(
+                                                isSelected ? AppTheme.emerald : AppTheme.hairline,
+                                                lineWidth: isSelected ? 1 : 0.8
+                                            )
+                                        )
+                                        .foregroundColor(isSelected ? AppTheme.emerald : .primary)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -258,27 +263,32 @@ struct VideoDetailView: View {
                                         .padding(.vertical, 10)
                                         .padding(.horizontal, 6)
                                         .background(
-                                            isLastWatched
-                                                ? Color.accentColor.opacity(0.14)
-                                                : Color(.secondarySystemGroupedBackground),
+                                            isLastWatched ? AppTheme.emeraldSoftFill : AppTheme.canvas,
                                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
                                         )
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 8, style: .continuous)
                                                 .stroke(
-                                                    isLastWatched ? Color.accentColor.opacity(0.45) : Color(.separator).opacity(0.35),
-                                                    lineWidth: 0.5
+                                                    isLastWatched ? AppTheme.emerald : AppTheme.hairline,
+                                                    lineWidth: 0.8
                                                 )
                                         )
-                                        .foregroundColor(isLastWatched ? .accentColor : .primary)
+                                        .foregroundColor(isLastWatched ? AppTheme.emerald : .primary)
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                         .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
                     }
                 }
             }
+            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(AppTheme.hairline, lineWidth: 0.8)
+            )
+            .padding(.horizontal, 16)
         }
         .padding(.bottom, 28)
     }
@@ -298,12 +308,12 @@ struct VideoDetailView: View {
                 posterPlaceholder
             }
         }
-        .frame(width: 112, height: 162)
-        .background(Color(.secondarySystemGroupedBackground))
+        .frame(width: 108, height: 156)
+        .background(AppTheme.canvas)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(Color(.separator).opacity(0.5), lineWidth: 0.5)
+                .stroke(AppTheme.hairline, lineWidth: 0.6)
         )
     }
 
@@ -381,12 +391,12 @@ private struct DetailEpisodesSheet: View {
                 } label: {
                     HStack {
                         Text(ep.title)
-                            .foregroundColor(isLast ? .accentColor : .primary)
+                            .foregroundColor(isLast ? AppTheme.emerald : .primary)
                         Spacer()
                         if isLast {
                             Text("上次观看")
                                 .font(.caption)
-                                .foregroundColor(.accentColor)
+                                .foregroundColor(AppTheme.emerald)
                         }
                     }
                 }

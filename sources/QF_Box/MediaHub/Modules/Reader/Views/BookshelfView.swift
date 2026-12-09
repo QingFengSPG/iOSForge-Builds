@@ -35,13 +35,35 @@ struct BookshelfView: View {
     @AppStorage("bookshelf_grid_mode") private var isGridMode: Bool = true
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14)
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
     ]
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            QFPageHeader(
+                iconName: "book",
+                title: "阅读",
+                subtitle: "内置嗅探 · 纯净阅读"
+            ) {
+                if !items.isEmpty {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            isGridMode.toggle()
+                        }
+                    } label: {
+                        Image(systemName: isGridMode ? "list.bullet" : "square.grid.2x2")
+                    }
+                }
+
+                Button {
+                    browserTarget = BrowserLaunchTarget(url: nil)
+                } label: {
+                    Image(systemName: "safari")
+                }
+            }
+
             if items.isEmpty && bookmarks.isEmpty {
                 emptyShelfView
             } else if isGridMode {
@@ -50,30 +72,7 @@ struct BookshelfView: View {
                 listShelfView
             }
         }
-        .background(Color(.systemBackground))
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                HStack(spacing: 12) {
-                    if !items.isEmpty {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.18)) {
-                                isGridMode.toggle()
-                            }
-                        } label: {
-                            Image(systemName: isGridMode ? "list.bullet" : "square.grid.2x2")
-                        }
-                        .accessibilityLabel(isGridMode ? "切换列表视图" : "切换网格视图")
-                    }
-
-                    Button {
-                        browserTarget = BrowserLaunchTarget(url: nil)
-                    } label: {
-                        Image(systemName: "safari")
-                    }
-                    .accessibilityLabel("打开内置浏览器")
-                }
-            }
-        }
+        .background(AppTheme.canvas.ignoresSafeArea())
         .fullScreenCover(item: $browserTarget) { target in
             NovelBrowserSheetView(initialURL: target.url) { book, chapters in
                 browserTarget = nil
@@ -96,11 +95,11 @@ struct BookshelfView: View {
         }
     }
 
-    // MARK: - Grid Mode (Apple Books Style)
+    // MARK: - Grid Mode
 
     private var gridShelfView: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
                 if !bookmarks.isEmpty {
                     bookmarksStrip
                 }
@@ -108,7 +107,7 @@ struct BookshelfView: View {
                 if items.isEmpty {
                     emptyBooksInlinePrompt
                 } else {
-                    LazyVGrid(columns: gridColumns, spacing: 18) {
+                    LazyVGrid(columns: gridColumns, spacing: 16) {
                         ForEach(items) { item in
                             Button {
                                 openBook(item.book)
@@ -124,7 +123,7 @@ struct BookshelfView: View {
                     .padding(.horizontal, 16)
                 }
             }
-            .padding(.top, 10)
+            .padding(.top, 4)
             .padding(.bottom, 24)
         }
     }
@@ -132,85 +131,71 @@ struct BookshelfView: View {
     // MARK: - List Mode
 
     private var listShelfView: some View {
-        List {
-            if !bookmarks.isEmpty {
-                Section {
-                    ForEach(bookmarks) { bookmark in
-                        Button {
-                            browserTarget = BrowserLaunchTarget(url: URL(string: bookmark.url))
-                        } label: {
-                            HStack {
-                                Label(bookmark.title, systemImage: "bookmark")
-                                    .foregroundColor(.primary)
-                                    .lineLimit(1)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if !bookmarks.isEmpty {
+                    bookmarksStrip
+                }
+
+                if !items.isEmpty {
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            Button {
+                                openBook(item.book)
+                            } label: {
+                                bookListRow(item)
+                            }
+                            .buttonStyle(.plain)
+                            .contextMenu {
+                                bookContextMenu(item)
+                            }
+
+                            if index < items.count - 1 {
+                                Divider()
+                                    .padding(.leading, 72)
                             }
                         }
-                        .buttonStyle(.plain)
                     }
-                } header: {
-                    Text("书签")
+                    .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(AppTheme.hairline, lineWidth: 0.8)
+                    )
+                    .padding(.horizontal, 16)
                 }
             }
-
-            if !items.isEmpty {
-                Section {
-                    ForEach(items) { item in
-                        Button {
-                            openBook(item.book)
-                        } label: {
-                            bookListRow(item)
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            bookContextMenu(item)
-                        }
-                    }
-                    .onDelete(perform: deleteItems)
-                } header: {
-                    Text("书架 (\(items.count))")
-                }
-            }
+            .padding(.top, 4)
+            .padding(.bottom, 24)
         }
-        .listStyle(.insetGrouped)
     }
 
     // MARK: - Shared Subviews
 
     private var bookmarksStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("常用书签")
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 16)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(bookmarks) { bookmark in
-                        Button {
-                            browserTarget = BrowserLaunchTarget(url: URL(string: bookmark.url))
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "bookmark.fill")
-                                    .font(.caption2)
-                                    .foregroundColor(.accentColor)
-                                Text(bookmark.title)
-                                    .font(.caption.weight(.medium))
-                                    .foregroundColor(.primary)
-                                    .lineLimit(1)
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Color(.secondarySystemFill), in: Capsule())
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(bookmarks) { bookmark in
+                    Button {
+                        browserTarget = BrowserLaunchTarget(url: URL(string: bookmark.url))
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "bookmark.fill")
+                                .font(.caption2)
+                                .foregroundColor(AppTheme.emerald)
+                            Text(bookmark.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(.primary)
+                                .lineLimit(1)
                         }
-                        .buttonStyle(.plain)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6.5)
+                        .background(AppTheme.emeraldSoftFill, in: Capsule())
+                        .overlay(Capsule().stroke(AppTheme.emerald.opacity(0.6), lineWidth: 0.8))
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(.horizontal, 16)
             }
+            .padding(.horizontal, 16)
         }
     }
 
@@ -218,11 +203,11 @@ struct BookshelfView: View {
         VStack(spacing: 12) {
             Spacer()
             Image(systemName: "books.vertical")
-                .font(.system(size: 40, weight: .light))
+                .font(.system(size: 38, weight: .light))
                 .foregroundColor(.secondary)
             Text("书架暂无藏书")
                 .font(.headline)
-            Text("打开内置浏览器访问小说页并点击「进入阅读」")
+            Text("打开内置浏览器访问小说页面，点击「进入阅读」")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -231,10 +216,14 @@ struct BookshelfView: View {
             Button {
                 browserTarget = BrowserLaunchTarget(url: nil)
             } label: {
-                Label("打开浏览器", systemImage: "safari")
+                Text("打开内置浏览器")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundColor(AppTheme.primaryPillText)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 10)
+                    .background(AppTheme.primaryPillFill, in: Capsule())
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.plain)
             .padding(.top, 4)
             Spacer()
         }
@@ -245,10 +234,17 @@ struct BookshelfView: View {
         VStack(spacing: 10) {
             Text("暂无书架藏书")
                 .font(.headline)
-            Button("打开浏览器找书") {
+            Button {
                 browserTarget = BrowserLaunchTarget(url: nil)
+            } label: {
+                Text("打开浏览器找书")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundColor(AppTheme.primaryPillText)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 9)
+                    .background(AppTheme.primaryPillFill, in: Capsule())
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 60)
@@ -282,7 +278,7 @@ struct BookshelfView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.book.title)
-                    .font(.body.weight(.medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundColor(.primary)
                     .lineLimit(1)
 
@@ -300,16 +296,18 @@ struct BookshelfView: View {
                 if item.cachedChapters > 0 {
                     Text("已缓存 \(item.cachedChapters) 章")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.emerald)
                 }
             }
 
             Spacer()
 
             Text(item.progressRatioText)
-                .font(.caption.monospacedDigit())
-                .foregroundColor(.secondary)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundColor(AppTheme.emerald)
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .contentShape(Rectangle())
     }
 
@@ -350,18 +348,6 @@ struct BookshelfView: View {
             }
         }
     }
-
-    private func deleteItems(at offsets: IndexSet) {
-        let targets = offsets.map { items[$0].book }
-        items.remove(atOffsets: offsets)
-        Task {
-            try? await DatabaseManager.shared.write { db in
-                for book in targets {
-                    try NovelBook.deleteOne(db, key: book.bookId)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Editorial Book Cover Card
@@ -370,19 +356,18 @@ private struct BookCoverCard: View {
     let item: BookshelfItem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 5) {
             ZStack(alignment: .leading) {
-                Color(.secondarySystemGroupedBackground)
+                AppTheme.card
 
-                // 左侧极细书脊纹理线
                 Rectangle()
-                    .fill(Color(.separator).opacity(0.45))
+                    .fill(AppTheme.hairline)
                     .frame(width: 1)
                     .padding(.leading, 8)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(item.book.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.primary)
                         .lineLimit(3)
                         .multilineTextAlignment(.leading)
@@ -398,29 +383,37 @@ private struct BookCoverCard: View {
 
                     HStack {
                         if item.cachedChapters > 0 {
-                            Image(systemName: "arrow.down.circle.fill")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
+                            Text("离线")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(AppTheme.emerald, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                         }
                         Spacer()
                         Text(item.progressRatioText)
-                            .font(.caption2.monospacedDigit().weight(.medium))
-                            .foregroundColor(.secondary)
+                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .foregroundColor(AppTheme.emerald)
                     }
                 }
-                .padding(.leading, 15)
-                .padding(.trailing, 10)
+                .padding(.leading, 14)
+                .padding(.trailing, 9)
                 .padding(.vertical, 10)
             }
             .aspectRatio(2.0 / 3.0, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(Color(.separator).opacity(0.55), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke(AppTheme.hairline, lineWidth: 0.8)
             )
 
+            Text(item.book.title)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+
             Text("\(item.book.currentChapterIndex + 1)/\(max(1, item.totalChapters)) 章")
-                .font(.caption2)
+                .font(.system(size: 11))
                 .foregroundColor(.secondary)
                 .lineLimit(1)
         }
@@ -432,9 +425,9 @@ private struct BookSpineThumb: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Color(.secondarySystemGroupedBackground)
+            AppTheme.canvas
             Rectangle()
-                .fill(Color(.separator).opacity(0.5))
+                .fill(AppTheme.hairline)
                 .frame(width: 1)
                 .padding(.leading, 5)
             Text(String(title.prefix(2)))
@@ -446,7 +439,7 @@ private struct BookSpineThumb: View {
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .stroke(Color(.separator).opacity(0.5), lineWidth: 0.5)
+                .stroke(AppTheme.hairline, lineWidth: 0.6)
         )
     }
 }

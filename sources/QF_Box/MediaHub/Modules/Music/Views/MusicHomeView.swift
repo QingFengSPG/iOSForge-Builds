@@ -2,8 +2,8 @@ import GRDB
 import SwiftUI
 
 private enum MusicTabMode: String, CaseIterable, Identifiable {
-    case discover = "发现"
-    case favorites = "收藏"
+    case discover = "发现曲库"
+    case favorites = "本地收藏"
 
     var id: String { rawValue }
 }
@@ -26,11 +26,78 @@ struct MusicHomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerControlBar
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+            QFPageHeader(
+                iconName: "headphones",
+                title: "音乐",
+                subtitle: "\(platform.displayName) · 实时解析"
+            ) {
+                Menu {
+                    ForEach(MetingPlatform.allCases) { item in
+                        Button {
+                            platform = item
+                        } label: {
+                            if item == platform {
+                                Label(item.displayName, systemImage: "checkmark")
+                            } else {
+                                Text(item.displayName)
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "arrow.left.arrow.right.circle")
+                }
 
-            Divider()
+                Button {
+                    showingPlaylistSheet = true
+                } label: {
+                    Image(systemName: "link.badge.plus")
+                }
+            }
+
+            // 胶囊切换 + 搜索条
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    ForEach(MusicTabMode.allCases) { mode in
+                        let isSelected = tabMode == mode
+                        Button {
+                            tabMode = mode
+                        } label: {
+                            Text(mode.rawValue)
+                                .font(.system(size: 13.5, weight: isSelected ? .semibold : .regular))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 6.5)
+                                .background(
+                                    isSelected ? AppTheme.emeraldSoftFill : AppTheme.card,
+                                    in: Capsule()
+                                )
+                                .overlay(
+                                    Capsule().stroke(
+                                        isSelected ? AppTheme.emerald : AppTheme.hairline,
+                                        lineWidth: isSelected ? 1.0 : 0.8
+                                    )
+                                )
+                                .foregroundColor(isSelected ? AppTheme.emerald : .primary.opacity(0.85))
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Spacer()
+
+                    Text(platform.shortName)
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(AppTheme.card, in: Capsule())
+                        .overlay(Capsule().stroke(AppTheme.hairline, lineWidth: 0.8))
+                }
+
+                if tabMode == .discover {
+                    searchInputBar
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
 
             if tabMode == .discover {
                 discoverBody
@@ -38,44 +105,7 @@ struct MusicHomeView: View {
                 favoritesBody
             }
         }
-        .background(Color(.systemBackground))
-        .searchable(
-            text: $searchQuery,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "歌曲、歌手或歌单链接"
-        )
-        .onSubmit(of: .search) {
-            handleSearchSubmit()
-        }
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                HStack(spacing: 12) {
-                    Menu {
-                        ForEach(MetingPlatform.allCases) { item in
-                            Button {
-                                platform = item
-                            } label: {
-                                if item == platform {
-                                    Label(item.displayName, systemImage: "checkmark")
-                                } else {
-                                    Text(item.displayName)
-                                }
-                            }
-                        }
-                    } label: {
-                        Text(platform.shortName)
-                            .font(.subheadline.weight(.medium))
-                    }
-
-                    Button {
-                        showingPlaylistSheet = true
-                    } label: {
-                        Image(systemName: "link.badge.plus")
-                    }
-                    .accessibilityLabel("导入歌单")
-                }
-            }
-        }
+        .background(AppTheme.canvas.ignoresSafeArea())
         .sheet(isPresented: $showingPlaylistSheet) {
             PlaylistImportSheet(
                 platform: $platform,
@@ -101,20 +131,41 @@ struct MusicHomeView: View {
         }
     }
 
-    // MARK: - Compact Header Control
+    // MARK: - Search Input Bar
 
-    private var headerControlBar: some View {
-        HStack(spacing: 12) {
-            Picker("视图", selection: $tabMode) {
-                ForEach(MusicTabMode.allCases) { mode in
-                    Text(mode.rawValue).tag(mode)
+    private var searchInputBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+
+            TextField("搜索歌曲、歌手或粘贴歌单链接", text: $searchQuery)
+                .font(.subheadline)
+                .submitLabel(.search)
+                .onSubmit {
+                    handleSearchSubmit()
+                }
+
+            if !searchQuery.isEmpty {
+                Button {
+                    searchQuery = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
                 }
             }
-            .pickerStyle(.segmented)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(AppTheme.hairline, lineWidth: 0.8)
+        )
     }
 
-    // MARK: - Discover Body
+    // MARK: - Discover & Favorites Bodies
 
     @ViewBuilder
     private var discoverBody: some View {
@@ -122,7 +173,7 @@ struct MusicHomeView: View {
             Spacer()
             VStack(spacing: 10) {
                 ProgressView()
-                Text("正在搜索...")
+                Text("正在获取曲库...")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
@@ -131,7 +182,7 @@ struct MusicHomeView: View {
             Spacer()
             VStack(spacing: 10) {
                 Image(systemName: "wifi.exclamationmark")
-                    .font(.system(size: 32))
+                    .font(.system(size: 32, weight: .light))
                     .foregroundColor(.secondary)
                 Text(errorMessage)
                     .font(.subheadline)
@@ -146,33 +197,35 @@ struct MusicHomeView: View {
                 Image(systemName: "music.note.list")
                     .font(.system(size: 36, weight: .light))
                     .foregroundColor(.secondary)
-                Text("搜索音乐或导入歌单")
+                Text("搜索歌曲或导入歌单")
                     .font(.headline)
                     .foregroundColor(.primary)
-                Text("支持网易云音乐与 QQ 音乐")
+                Text("支持网易云与 QQ 音乐直链解析")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
 
                 Button {
                     showingPlaylistSheet = true
                 } label: {
-                    Label("导入歌单链接", systemImage: "link")
-                        .font(.subheadline.weight(.medium))
+                    Text("导入歌单链接")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(AppTheme.primaryPillText)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 9)
+                        .background(AppTheme.primaryPillFill, in: Capsule())
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
                 .padding(.top, 4)
             }
             Spacer()
         } else {
-            trackListView(
+            trackCardScrollList(
                 tracks: searchResults,
                 headerTitle: resultTitleText ?? "\(searchResults.count) 首歌曲",
                 allowDelete: false
             )
         }
     }
-
-    // MARK: - Favorites Body
 
     @ViewBuilder
     private var favoritesBody: some View {
@@ -184,14 +237,13 @@ struct MusicHomeView: View {
                     .foregroundColor(.secondary)
                 Text("暂无收藏曲目")
                     .font(.headline)
-                    .foregroundColor(.primary)
                 Text("轻点歌曲右侧红心即可加入收藏")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
             Spacer()
         } else {
-            trackListView(
+            trackCardScrollList(
                 tracks: favoriteTracks,
                 headerTitle: "\(favoriteTracks.count) 首收藏",
                 allowDelete: true
@@ -199,47 +251,58 @@ struct MusicHomeView: View {
         }
     }
 
-    // MARK: - Shared Apple Music Style Track List
+    // MARK: - Card Container Track List (Screenshot 2 Style)
 
-    private func trackListView(tracks: [MusicTrack], headerTitle: String, allowDelete: Bool) -> some View {
-        List {
-            HStack {
-                Text(headerTitle)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundColor(.secondary)
-                Spacer()
-                Button {
-                    if let first = tracks.first {
-                        player.play(track: first, in: tracks)
-                    }
-                } label: {
-                    Label("播放全部", systemImage: "play.fill")
-                        .font(.subheadline.weight(.semibold))
+    private func trackCardScrollList(tracks: [MusicTrack], headerTitle: String, allowDelete: Bool) -> some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                HStack {
+                    Text(headerTitle)
+                        .font(.caption.weight(.medium))
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Button {
+                        if let first = tracks.first {
+                            player.play(track: first, in: tracks)
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "play.fill")
+                                .font(.caption2)
+                            Text("播放全部")
+                                .font(.caption.weight(.semibold))
+                        }
+                        .foregroundColor(AppTheme.emerald)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Color(.secondarySystemFill), in: Capsule())
-                        .foregroundColor(.accentColor)
+                        .background(AppTheme.emeraldSoftFill, in: Capsule())
+                        .overlay(Capsule().stroke(AppTheme.emerald.opacity(0.6), lineWidth: 0.8))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.borderless)
-            }
-            .listRowSeparator(.hidden)
-            .padding(.vertical, 4)
+                .padding(.horizontal, 16)
 
-            if allowDelete {
-                ForEach(tracks) { track in
-                    trackRow(track: track, list: tracks)
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
+                        trackRow(track: track, list: tracks, allowDelete: allowDelete)
+                        if index < tracks.count - 1 {
+                            Divider()
+                                .padding(.leading, 72)
+                        }
+                    }
                 }
-                .onDelete(perform: deleteFavorites)
-            } else {
-                ForEach(tracks) { track in
-                    trackRow(track: track, list: tracks)
-                }
+                .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(AppTheme.hairline, lineWidth: 0.8)
+                )
+                .padding(.horizontal, 16)
             }
+            .padding(.bottom, 22)
         }
-        .listStyle(.plain)
     }
 
-    private func trackRow(track: MusicTrack, list: [MusicTrack]) -> some View {
+    private func trackRow(track: MusicTrack, list: [MusicTrack], allowDelete: Bool) -> some View {
         let isCurrent = player.currentTrack?.id == track.id
         let isFav = player.isFavorite(track)
 
@@ -252,13 +315,13 @@ struct MusicHomeView: View {
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(track.name)
-                            .font(.body.weight(isCurrent ? .semibold : .regular))
-                            .foregroundColor(isCurrent ? .accentColor : .primary)
+                            .font(.system(size: 15, weight: isCurrent ? .semibold : .medium))
+                            .foregroundColor(isCurrent ? AppTheme.emerald : .primary)
                             .lineLimit(1)
 
                         HStack(spacing: 5) {
                             Text(track.artist)
-                                .font(.subheadline)
+                                .font(.caption)
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
 
@@ -277,12 +340,12 @@ struct MusicHomeView: View {
                     if isCurrent {
                         Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
                             .font(.subheadline)
-                            .foregroundColor(.accentColor)
+                            .foregroundColor(AppTheme.emerald)
                     }
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
 
             Button {
                 Task {
@@ -292,11 +355,12 @@ struct MusicHomeView: View {
                 Image(systemName: isFav ? "heart.fill" : "heart")
                     .font(.body)
                     .foregroundColor(isFav ? .red : .secondary.opacity(0.65))
-                    .padding(.leading, 4)
+                    .frame(width: 32, height: 32)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
         }
-        .padding(.vertical, 3)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .contextMenu {
             Button {
                 player.play(track: track, in: list)
@@ -310,6 +374,16 @@ struct MusicHomeView: View {
                 }
             } label: {
                 Label(isFav ? "取消收藏" : "收藏歌曲", systemImage: isFav ? "heart.slash" : "heart")
+            }
+
+            if allowDelete {
+                Button(role: .destructive) {
+                    Task {
+                        await player.toggleFavorite(track)
+                    }
+                } label: {
+                    Label("移出收藏", systemImage: "trash")
+                }
             }
         }
     }
@@ -343,7 +417,7 @@ struct MusicHomeView: View {
         do {
             let tracks = try await MetingService.shared.search(keyword: keyword, platform: platform)
             searchResults = tracks
-            resultTitleText = "\(tracks.count) 首匹配结果"
+            resultTitleText = "\(tracks.count) 首匹配曲目"
             if tracks.isEmpty {
                 errorMessage = MetingError.emptyResults.localizedDescription
             }
@@ -389,18 +463,6 @@ struct MusicHomeView: View {
             favoriteTracks = []
         }
     }
-
-    private func deleteFavorites(at offsets: IndexSet) {
-        let targets = offsets.map { favoriteTracks[$0] }
-        favoriteTracks.remove(atOffsets: offsets)
-        Task {
-            for track in targets {
-                if player.isFavorite(track) {
-                    await player.toggleFavorite(track)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - Subviews
@@ -425,12 +487,12 @@ private struct TrackArtworkThumbnail: View {
                 placeholder
             }
         }
-        .frame(width: 48, height: 48)
-        .background(Color(.secondarySystemFill))
+        .frame(width: 46, height: 46)
+        .background(AppTheme.canvas)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(Color(.separator).opacity(0.45), lineWidth: 0.5)
+                .stroke(AppTheme.hairline, lineWidth: 0.5)
         )
     }
 

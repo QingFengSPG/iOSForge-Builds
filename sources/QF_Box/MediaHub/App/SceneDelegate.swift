@@ -12,8 +12,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         let window = UIWindow(windowScene: windowScene)
-        window.backgroundColor = .systemBackground
-        window.tintColor = UIColor(named: "AccentColor") ?? UIColor(red: 0, green: 122.0 / 255.0, blue: 1, alpha: 1)
+        window.backgroundColor = AppTheme.canvasUI
+        window.tintColor = AppTheme.emeraldUI
+        window.overrideUserInterfaceStyle = AppearanceManager.currentMode.uiStyle
         window.rootViewController = MainTabBarController()
         self.window = window
         window.makeKeyAndVisible()

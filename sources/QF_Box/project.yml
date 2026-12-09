@@ -37,7 +37,7 @@ targets:
     info:
       path: MediaHub/Info.plist
       properties:
-        CFBundleDisplayName: MediaHub
+        CFBundleDisplayName: QF盒子
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}

@@ -37,6 +37,8 @@
 		D1000000000000000000001A /* VideoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001A /* VideoDetailView.swift */; };
 		D1000000000000000000001B /* VideoHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001B /* VideoHomeView.swift */; };
 		D1000000000000000000001C /* VideoSourceManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001C /* VideoSourceManagerView.swift */; };
+		D10000000000000000000021 /* WelcomeSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000021 /* WelcomeSplashView.swift */; };
+		D10000000000000000000022 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000022 /* AppTheme.swift */; };
 		D1000000000000000000001E /* AdBlockRules.json in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001E /* AdBlockRules.json */; };
 		D1000000000000000000001F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001F /* Assets.xcassets */; };
 		D10000000000000000000020 /* ReadabilityExtractor.js in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000020 /* ReadabilityExtractor.js */; };
@@ -76,6 +78,8 @@
 		C1000000000000000000001E /* AdBlockRules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = AdBlockRules.json; sourceTree = "<group>"; };
 		C1000000000000000000001F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C10000000000000000000020 /* ReadabilityExtractor.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = ReadabilityExtractor.js; sourceTree = "<group>"; };
+		C10000000000000000000021 /* WelcomeSplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeSplashView.swift; sourceTree = "<group>"; };
+		C10000000000000000000022 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +129,7 @@
 				C10000000000000000000001 /* AppDelegate.swift */,
 				C10000000000000000000002 /* MainTabBarController.swift */,
 				C10000000000000000000003 /* SceneDelegate.swift */,
+				C10000000000000000000021 /* WelcomeSplashView.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -169,6 +174,7 @@
 			isa = PBXGroup;
 			children = (
 				C10000000000000000000008 /* NativeSheetModifier.swift */,
+				C10000000000000000000022 /* AppTheme.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -421,6 +427,8 @@
 				D1000000000000000000001A /* VideoDetailView.swift in Sources */,
 				D1000000000000000000001B /* VideoHomeView.swift in Sources */,
 				D1000000000000000000001C /* VideoSourceManagerView.swift in Sources */,
+				D10000000000000000000021 /* WelcomeSplashView.swift in Sources */,
+				D10000000000000000000022 /* AppTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
