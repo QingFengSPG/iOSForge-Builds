@@ -2,7 +2,7 @@ import GRDB
 import SwiftUI
 
 struct SettingsView: View {
-    @State private var dbSizeText: String = "计算中..."
+    @State private var dbSizeText: String = "-"
     @State private var tableCountsText: String = "-"
     @State private var metingBaseURL: String = MetingConfig.baseURLString
     @State private var savedBannerText: String?
@@ -10,12 +10,29 @@ struct SettingsView: View {
     var body: some View {
         List {
             Section {
+                NavigationLink {
+                    VideoSourceManagerView()
+                } label: {
+                    settingsRowLabel(
+                        title: "影视源管理",
+                        systemImage: "film.stack",
+                        badgeColor: .blue
+                    )
+                }
+            } header: {
+                Text("扩展与片源")
+            }
+
+            Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Meting API 地址")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                    settingsRowLabel(
+                        title: "Meting API 地址",
+                        systemImage: "music.note",
+                        badgeColor: .pink
+                    )
 
                     TextField(MetingConfig.defaultBaseURL, text: $metingBaseURL)
+                        .font(.subheadline)
                         .keyboardType(.URL)
                         .autocapitalization(.none)
                         .disableAutocorrection(true)
@@ -27,7 +44,7 @@ struct SettingsView: View {
                     Button("保存配置") {
                         MetingConfig.baseURLString = metingBaseURL
                         metingBaseURL = MetingConfig.baseURLString
-                        savedBannerText = "已更新为 \(metingBaseURL)"
+                        savedBannerText = "已保存：\(metingBaseURL)"
                     }
 
                     Spacer()
@@ -46,64 +63,71 @@ struct SettingsView: View {
                         .foregroundColor(.accentColor)
                 }
             } header: {
-                Text("音乐服务 (Meting)")
-            } footer: {
-                Text("默认对接 \(MetingConfig.defaultBaseURL)。修改后将立即作用于后续搜索、歌单解析与音频流播放。")
-            }
-
-            Section {
-                NavigationLink {
-                    VideoSourceManagerView()
-                } label: {
-                    Label("影视源管理", systemImage: "film.stack")
-                }
-            } header: {
-                Text("片源与扩展")
+                Text("音乐接口")
             }
 
             Section {
                 HStack {
-                    Text("数据库路径")
-                    Spacer()
-                    Text("app_database.sqlite")
-                        .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("本地占用空间")
-                    Spacer()
-                    Text(dbSizeText)
-                        .foregroundColor(.secondary)
-                }
-                HStack {
-                    Text("数据表状态")
+                    settingsRowLabel(
+                        title: "本地数据",
+                        systemImage: "internaldrive",
+                        badgeColor: .gray
+                    )
                     Spacer()
                     Text(tableCountsText)
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
-                Button("清理离线章节与网络缓存", role: .destructive) {
+
+                HStack {
+                    settingsRowLabel(
+                        title: "占用空间",
+                        systemImage: "externaldrive",
+                        badgeColor: .teal
+                    )
+                    Spacer()
+                    Text(dbSizeText)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+
+                Button("清理离线章节与图片缓存", role: .destructive) {
                     clearOfflineCaches()
                 }
             } header: {
-                Text("本地存储 (GRDB)")
+                Text("存储与缓存")
             } footer: {
-                Text("仅清理已缓存的小说正文与网络图片缓存，不会删除书架目录、影视源及音乐收藏。")
+                Text("仅清理小说缓存正文与网络图片缓存，保留书架目录、片源配置与音乐收藏。")
             }
 
             Section {
                 HStack {
-                    Text("最低兼容版本")
+                    Text("版本")
                     Spacer()
-                    Text("iOS 15.0+")
+                    Text("1.0.0 · iOS 15.0+")
+                        .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
             } header: {
-                Text("系统信息")
+                Text("关于")
             }
         }
         .listStyle(.insetGrouped)
         .onAppear {
             metingBaseURL = MetingConfig.baseURLString
             refreshDatabaseStatus()
+        }
+    }
+
+    private func settingsRowLabel(title: String, systemImage: String, badgeColor: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(.white)
+                .frame(width: 28, height: 28)
+                .background(badgeColor, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            Text(title)
+                .foregroundColor(.primary)
         }
     }
 
@@ -117,14 +141,14 @@ struct SettingsView: View {
                     let sources = try VideoSourceConfig.fetchCount(db)
                     let tracks = try MusicTrack.filter(MusicTrack.Columns.isFavorite == true).fetchCount(db)
                     let books = try NovelBook.fetchCount(db)
-                    return "源 \(sources) · 收藏曲目 \(tracks) · 书架 \(books)"
+                    return "源 \(sources) · 收藏 \(tracks) · 书架 \(books)"
                 }
                 await MainActor.run {
                     tableCountsText = summary
                 }
             } catch {
                 await MainActor.run {
-                    tableCountsText = "未就绪"
+                    tableCountsText = "-"
                 }
             }
         }
@@ -137,7 +161,7 @@ struct SettingsView: View {
                 try db.execute(sql: "UPDATE novel_chapters SET content = NULL")
             }
             await MainActor.run {
-                savedBannerText = "已清理小说章节缓存与网络缓存"
+                savedBannerText = "缓存已清理"
                 refreshDatabaseStatus()
             }
         }

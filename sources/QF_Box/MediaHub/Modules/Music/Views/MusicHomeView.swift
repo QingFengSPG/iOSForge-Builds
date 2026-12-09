@@ -2,8 +2,8 @@ import GRDB
 import SwiftUI
 
 private enum MusicTabMode: String, CaseIterable, Identifiable {
-    case discover = "搜索 / 歌单"
-    case favorites = "本地收藏"
+    case discover = "发现"
+    case favorites = "收藏"
 
     var id: String { rawValue }
 }
@@ -16,7 +16,7 @@ struct MusicHomeView: View {
     @State private var searchQuery: String = ""
     @State private var searchResults: [MusicTrack] = []
     @State private var favoriteTracks: [MusicTrack] = []
-    @State private var resultBannerText: String?
+    @State private var resultTitleText: String?
 
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
@@ -25,52 +25,55 @@ struct MusicHomeView: View {
     @State private var playlistInputText: String = ""
 
     var body: some View {
-        List {
-            Section {
-                Picker("视图", selection: $tabMode) {
-                    ForEach(MusicTabMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+        VStack(spacing: 0) {
+            headerControlBar
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
 
-                if tabMode == .discover {
-                    Picker("音源平台", selection: $platform) {
-                        ForEach(MetingPlatform.allCases) { item in
-                            Text(item.displayName).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                }
-            }
+            Divider()
 
             if tabMode == .discover {
-                discoverSection
+                discoverBody
             } else {
-                favoritesSection
+                favoritesBody
             }
         }
-        .listStyle(.insetGrouped)
+        .background(Color(.systemBackground))
         .searchable(
             text: $searchQuery,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "搜索歌曲或粘贴歌单链接"
+            prompt: "歌曲、歌手或歌单链接"
         )
         .onSubmit(of: .search) {
             handleSearchSubmit()
         }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    showingPlaylistSheet = true
-                } label: {
-                    Image(systemName: "text.badge.plus")
+                HStack(spacing: 12) {
+                    Menu {
+                        ForEach(MetingPlatform.allCases) { item in
+                            Button {
+                                platform = item
+                            } label: {
+                                if item == platform {
+                                    Label(item.displayName, systemImage: "checkmark")
+                                } else {
+                                    Text(item.displayName)
+                                }
+                            }
+                        }
+                    } label: {
+                        Text(platform.shortName)
+                            .font(.subheadline.weight(.medium))
+                    }
+
+                    Button {
+                        showingPlaylistSheet = true
+                    } label: {
+                        Image(systemName: "link.badge.plus")
+                    }
+                    .accessibilityLabel("导入歌单")
                 }
-                .accessibilityLabel("导入歌单")
             }
         }
         .sheet(isPresented: $showingPlaylistSheet) {
@@ -98,100 +101,143 @@ struct MusicHomeView: View {
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Compact Header Control
 
-    @ViewBuilder
-    private var discoverSection: some View {
-        if isLoading {
-            Section {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在请求 Meting 接口...")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 8)
-            }
-        } else if let errorMessage {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("请求失败", systemImage: "exclamationmark.triangle")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 6)
-            }
-        } else if searchResults.isEmpty {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("开始聆听", systemImage: "music.note")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    Text("在上方输入歌名、歌手进行搜索，或直接粘贴网易云 / QQ 音乐歌单分享链接导入。")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 6)
-            }
-        } else {
-            Section {
-                ForEach(searchResults) { track in
-                    trackRow(track: track, list: searchResults)
-                }
-            } header: {
-                HStack {
-                    Text(resultBannerText ?? "搜索结果 (\(searchResults.count))")
-                    Spacer()
-                    Button("播放全部") {
-                        if let first = searchResults.first {
-                            player.play(track: first, in: searchResults)
-                        }
-                    }
-                    .font(.caption.weight(.semibold))
+    private var headerControlBar: some View {
+        HStack(spacing: 12) {
+            Picker("视图", selection: $tabMode) {
+                ForEach(MusicTabMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
                 }
             }
+            .pickerStyle(.segmented)
         }
     }
 
+    // MARK: - Discover Body
+
     @ViewBuilder
-    private var favoritesSection: some View {
-        if favoriteTracks.isEmpty {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("暂无本地收藏", systemImage: "heart")
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    Text("在搜索结果或播放页点击红心，即可将曲目保存至本地数据库（仅存储歌曲标识，播放时实时获取音频直链）。")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 6)
+    private var discoverBody: some View {
+        if isLoading {
+            Spacer()
+            VStack(spacing: 10) {
+                ProgressView()
+                Text("正在搜索...")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
             }
+            Spacer()
+        } else if let errorMessage {
+            Spacer()
+            VStack(spacing: 10) {
+                Image(systemName: "wifi.exclamationmark")
+                    .font(.system(size: 32))
+                    .foregroundColor(.secondary)
+                Text(errorMessage)
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+            }
+            Spacer()
+        } else if searchResults.isEmpty {
+            Spacer()
+            VStack(spacing: 12) {
+                Image(systemName: "music.note.list")
+                    .font(.system(size: 36, weight: .light))
+                    .foregroundColor(.secondary)
+                Text("搜索音乐或导入歌单")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                Text("支持网易云音乐与 QQ 音乐")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+
+                Button {
+                    showingPlaylistSheet = true
+                } label: {
+                    Label("导入歌单链接", systemImage: "link")
+                        .font(.subheadline.weight(.medium))
+                }
+                .buttonStyle(.bordered)
+                .padding(.top, 4)
+            }
+            Spacer()
         } else {
-            Section {
-                ForEach(favoriteTracks) { track in
-                    trackRow(track: track, list: favoriteTracks)
+            trackListView(
+                tracks: searchResults,
+                headerTitle: resultTitleText ?? "\(searchResults.count) 首歌曲",
+                allowDelete: false
+            )
+        }
+    }
+
+    // MARK: - Favorites Body
+
+    @ViewBuilder
+    private var favoritesBody: some View {
+        if favoriteTracks.isEmpty {
+            Spacer()
+            VStack(spacing: 10) {
+                Image(systemName: "heart")
+                    .font(.system(size: 36, weight: .light))
+                    .foregroundColor(.secondary)
+                Text("暂无收藏曲目")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                Text("轻点歌曲右侧红心即可加入收藏")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
+            Spacer()
+        } else {
+            trackListView(
+                tracks: favoriteTracks,
+                headerTitle: "\(favoriteTracks.count) 首收藏",
+                allowDelete: true
+            )
+        }
+    }
+
+    // MARK: - Shared Apple Music Style Track List
+
+    private func trackListView(tracks: [MusicTrack], headerTitle: String, allowDelete: Bool) -> some View {
+        List {
+            HStack {
+                Text(headerTitle)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Button {
+                    if let first = tracks.first {
+                        player.play(track: first, in: tracks)
+                    }
+                } label: {
+                    Label("播放全部", systemImage: "play.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color(.secondarySystemFill), in: Capsule())
+                        .foregroundColor(.accentColor)
+                }
+                .buttonStyle(.borderless)
+            }
+            .listRowSeparator(.hidden)
+            .padding(.vertical, 4)
+
+            if allowDelete {
+                ForEach(tracks) { track in
+                    trackRow(track: track, list: tracks)
                 }
                 .onDelete(perform: deleteFavorites)
-            } header: {
-                HStack {
-                    Text("本地收藏 (\(favoriteTracks.count))")
-                    Spacer()
-                    Button("播放全部") {
-                        if let first = favoriteTracks.first {
-                            player.play(track: first, in: favoriteTracks)
-                        }
-                    }
-                    .font(.caption.weight(.semibold))
+            } else {
+                ForEach(tracks) { track in
+                    trackRow(track: track, list: tracks)
                 }
             }
         }
+        .listStyle(.plain)
     }
-
-    // MARK: - Track Row
 
     private func trackRow(track: MusicTrack, list: [MusicTrack]) -> some View {
         let isCurrent = player.currentTrack?.id == track.id
@@ -206,13 +252,13 @@ struct MusicHomeView: View {
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(track.name)
-                            .font(.body)
+                            .font(.body.weight(isCurrent ? .semibold : .regular))
                             .foregroundColor(isCurrent ? .accentColor : .primary)
                             .lineLimit(1)
 
-                        HStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             Text(track.artist)
-                                .font(.caption)
+                                .font(.subheadline)
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
 
@@ -229,7 +275,7 @@ struct MusicHomeView: View {
                     Spacer()
 
                     if isCurrent {
-                        Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
+                        Image(systemName: player.isPlaying ? "waveform" : "pause.fill")
                             .font(.subheadline)
                             .foregroundColor(.accentColor)
                     }
@@ -245,11 +291,12 @@ struct MusicHomeView: View {
             } label: {
                 Image(systemName: isFav ? "heart.fill" : "heart")
                     .font(.body)
-                    .foregroundColor(isFav ? .red : .secondary)
+                    .foregroundColor(isFav ? .red : .secondary.opacity(0.65))
                     .padding(.leading, 4)
             }
             .buttonStyle(.borderless)
         }
+        .padding(.vertical, 3)
         .contextMenu {
             Button {
                 player.play(track: track, in: list)
@@ -291,12 +338,12 @@ struct MusicHomeView: View {
     private func performSearch(keyword: String) async {
         isLoading = true
         errorMessage = nil
-        resultBannerText = nil
+        resultTitleText = nil
 
         do {
             let tracks = try await MetingService.shared.search(keyword: keyword, platform: platform)
             searchResults = tracks
-            resultBannerText = "搜索结果 (\(tracks.count))"
+            resultTitleText = "\(tracks.count) 首匹配结果"
             if tracks.isEmpty {
                 errorMessage = MetingError.emptyResults.localizedDescription
             }
@@ -311,13 +358,13 @@ struct MusicHomeView: View {
     private func importPlaylist(from input: String) async {
         isLoading = true
         errorMessage = nil
-        resultBannerText = nil
+        resultTitleText = nil
 
         do {
             let result = try await MetingService.shared.importPlaylist(from: input, fallbackPlatform: platform)
             platform = result.platform
             searchResults = result.tracks
-            resultBannerText = "\(result.platform.shortName)歌单 (\(result.tracks.count) 首)"
+            resultTitleText = "\(result.platform.shortName)歌单 · \(result.tracks.count) 首"
             if result.tracks.isEmpty {
                 errorMessage = "该歌单暂无可解析曲目"
             }
@@ -378,9 +425,13 @@ private struct TrackArtworkThumbnail: View {
                 placeholder
             }
         }
-        .frame(width: 44, height: 44)
+        .frame(width: 48, height: 48)
         .background(Color(.secondarySystemFill))
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .stroke(Color(.separator).opacity(0.45), lineWidth: 0.5)
+        )
     }
 
     private var placeholder: some View {
@@ -401,19 +452,17 @@ private struct PlaylistImportSheet: View {
         NavigationView {
             Form {
                 Section {
-                    Picker("默认平台（纯数字 ID 时生效）", selection: $platform) {
+                    Picker("默认平台", selection: $platform) {
                         ForEach(MetingPlatform.allCases) { item in
                             Text(item.displayName).tag(item)
                         }
                     }
 
-                    TextField("粘贴歌单分享链接或歌单 ID", text: $inputText)
+                    TextField("粘贴歌单分享链接或 ID", text: $inputText)
                         .autocapitalization(.none)
                         .disableAutocorrection(true)
-                } header: {
-                    Text("歌单链接解析")
                 } footer: {
-                    Text("支持完整分享文案或链接，例如 https://music.163.com/#/playlist?id=123456 或 QQ 音乐歌单链接。")
+                    Text("支持网易云 / QQ 音乐完整分享文案或纯数字 ID。")
                 }
             }
             .navigationTitle("导入歌单")

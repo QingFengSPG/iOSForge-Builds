@@ -1,3 +1,4 @@
+import AVKit
 import SwiftUI
 
 struct FullPlayerView: View {
@@ -10,30 +11,33 @@ struct FullPlayerView: View {
     @State private var sliderValue: TimeInterval = 0
 
     var body: some View {
-        VStack(spacing: 0) {
-            topHeaderBar
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 8)
+        ZStack {
+            ambientBackdrop
 
-            if let track = player.currentTrack {
-                if showLyricsView {
-                    lyricsContentView
+            VStack(spacing: 0) {
+                topHeaderBar
+                    .padding(.horizontal, 20)
+                    .padding(.top, 18)
+                    .padding(.bottom, 6)
+
+                if let track = player.currentTrack {
+                    if showLyricsView {
+                        lyricsContentView(track: track)
+                    } else {
+                        artworkContentView(track: track)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    bottomControlsSection(track: track)
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, 26)
                 } else {
-                    artworkContentView(track: track)
+                    emptyStateView
                 }
-
-                Spacer(minLength: 12)
-
-                bottomControlsSection(track: track)
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 28)
-            } else {
-                emptyStateView
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground).ignoresSafeArea())
         .nativeHalfSheet(isPresented: $showQueueSheet, detents: [.medium(), .large()]) {
             PlayQueueSheetView()
         }
@@ -44,6 +48,26 @@ struct FullPlayerView: View {
         }
         .onAppear {
             sliderValue = player.currentTime
+        }
+    }
+
+    // MARK: - Ambient Material Backdrop
+
+    @ViewBuilder
+    private var ambientBackdrop: some View {
+        ZStack {
+            Color(.systemBackground).ignoresSafeArea()
+            if let artwork = player.currentArtwork {
+                Image(uiImage: artwork)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 70)
+                    .opacity(0.24)
+                    .ignoresSafeArea()
+                Rectangle()
+                    .fill(.regularMaterial)
+                    .ignoresSafeArea()
+            }
         }
     }
 
@@ -62,13 +86,10 @@ struct FullPlayerView: View {
 
             Spacer()
 
-            if player.currentTrack != nil {
-                Picker("模式", selection: $showLyricsView) {
-                    Text("封面").tag(false)
-                    Text("歌词").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 140)
+            if let track = player.currentTrack {
+                Text(MetingPlatform(rawValue: track.server)?.displayName ?? "正在播放")
+                    .font(.caption.weight(.medium))
+                    .foregroundColor(.secondary)
             }
 
             Spacer()
@@ -88,7 +109,7 @@ struct FullPlayerView: View {
     // MARK: - Artwork Mode
 
     private func artworkContentView(track: MusicTrack) -> some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 22) {
             Spacer(minLength: 8)
 
             Group {
@@ -105,21 +126,22 @@ struct FullPlayerView: View {
                     }
                 }
             }
-            .frame(maxWidth: 300, maxHeight: 300)
+            .frame(maxWidth: 310, maxHeight: 310)
             .aspectRatio(1, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(Color(.separator), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color(.separator).opacity(0.5), lineWidth: 0.5)
             )
-            .padding(.horizontal, 32)
+            .scaleEffect(player.isPlaying ? 1.0 : 0.92)
+            .animation(.spring(response: 0.45, dampingFraction: 0.78), value: player.isPlaying)
+            .padding(.horizontal, 28)
             .onTapGesture {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     showLyricsView = true
                 }
             }
 
-            // 单行当前歌词预览，点击切换完整歌词视图
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     showLyricsView = true
@@ -144,37 +166,50 @@ struct FullPlayerView: View {
         if let index = player.activeLyricIndex, player.lyrics.indices.contains(index) {
             return player.lyrics[index].text
         }
-        return player.lyrics.isEmpty ? "暂无同步歌词 · 点击查看" : "点击查看完整歌词"
+        return player.lyrics.isEmpty ? "暂无歌词" : "轻点查看歌词"
     }
 
     // MARK: - Synchronized LRC Lyrics Mode
 
-    private var lyricsContentView: some View {
+    private func lyricsContentView(track: MusicTrack) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let track = player.currentTrack {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(track.name)
-                            .font(.headline)
-                            .foregroundColor(.primary)
-                            .lineLimit(1)
-                        Text(track.artist)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
+            HStack(spacing: 12) {
+                Group {
+                    if let artwork = player.currentArtwork {
+                        Image(uiImage: artwork).resizable().scaledToFill()
+                    } else {
+                        Color(.secondarySystemFill)
+                            .overlay(Image(systemName: "music.note").foregroundColor(.secondary))
                     }
-                    Spacer()
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 10)
-            }
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-            Divider()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(track.name)
+                        .font(.headline)
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    Text(track.artist)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer()
+            }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 10)
+            .onTapGesture {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    showLyricsView = false
+                }
+            }
 
             if player.isLyricsLoading {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("正在获取 LRC 歌词...")
+                    Text("正在加载歌词...")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
@@ -184,7 +219,7 @@ struct FullPlayerView: View {
                     Image(systemName: "text.quote")
                         .font(.title2)
                         .foregroundColor(.secondary)
-                    Text("暂无歌词")
+                    Text("暂无同步歌词")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
@@ -192,8 +227,8 @@ struct FullPlayerView: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
-                        LazyVStack(alignment: .leading, spacing: 18) {
-                            Spacer().frame(height: 24)
+                        LazyVStack(alignment: .leading, spacing: 20) {
+                            Spacer().frame(height: 28)
 
                             ForEach(player.lyrics) { line in
                                 let isActive = line.id == player.activeLyricIndex
@@ -201,23 +236,24 @@ struct FullPlayerView: View {
                                     player.seek(to: line.time)
                                 } label: {
                                     Text(line.text)
-                                        .font(isActive ? .title3.weight(.bold) : .body.weight(.medium))
-                                        .foregroundColor(isActive ? .primary : .secondary.opacity(0.65))
+                                        .font(isActive ? .title2.weight(.bold) : .title3.weight(.semibold))
+                                        .foregroundColor(isActive ? .primary : .secondary.opacity(0.42))
                                         .multilineTextAlignment(.leading)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .padding(.vertical, 2)
+                                        .animation(.easeInOut(duration: 0.2), value: isActive)
                                 }
                                 .buttonStyle(.plain)
                                 .id(line.id)
                             }
 
-                            Spacer().frame(height: 48)
+                            Spacer().frame(height: 56)
                         }
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, 28)
                     }
                     .onChange(of: player.activeLyricIndex) { activeIdx in
                         guard let activeIdx else { return }
-                        withAnimation(.easeInOut(duration: 0.25)) {
+                        withAnimation(.easeInOut(duration: 0.28)) {
                             proxy.scrollTo(activeIdx, anchor: .center)
                         }
                     }
@@ -231,14 +267,14 @@ struct FullPlayerView: View {
         }
     }
 
-    // MARK: - Bottom Track Info, Slider & Transport Controls
+    // MARK: - Bottom Track Info, Scrubber & Transport
 
     private func bottomControlsSection(track: MusicTrack) -> some View {
         let isFav = player.isFavorite(track)
         let displayedTime = isDraggingSlider ? sliderValue : player.currentTime
         let totalDuration = max(player.duration, 1)
 
-        return VStack(spacing: 16) {
+        return VStack(spacing: 20) {
             if let errorMessage = player.errorMessage {
                 Text(errorMessage)
                     .font(.caption)
@@ -248,13 +284,13 @@ struct FullPlayerView: View {
 
             if !showLyricsView {
                 HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(track.name)
-                            .font(.title3.weight(.semibold))
+                            .font(.title3.weight(.bold))
                             .foregroundColor(.primary)
                             .lineLimit(1)
                         Text(track.artist)
-                            .font(.subheadline)
+                            .font(.body)
                             .foregroundColor(.secondary)
                             .lineLimit(1)
                     }
@@ -269,19 +305,22 @@ struct FullPlayerView: View {
                         Image(systemName: isFav ? "heart.fill" : "heart")
                             .font(.title3)
                             .foregroundColor(isFav ? .red : .secondary)
+                            .frame(width: 36, height: 36)
+                            .background(Color(.tertiarySystemFill), in: Circle())
                     }
                 }
             }
 
-            VStack(spacing: 4) {
-                Slider(
+            // 现代极细进度条
+            VStack(spacing: 6) {
+                SlimProgressScrubber(
                     value: Binding(
                         get: { min(displayedTime, totalDuration) },
                         set: { sliderValue = $0 }
                     ),
-                    in: 0...totalDuration,
+                    total: totalDuration,
+                    isDragging: $isDraggingSlider,
                     onEditingChanged: { editing in
-                        isDraggingSlider = editing
                         if editing {
                             player.beginScrubbing()
                         } else {
@@ -289,42 +328,28 @@ struct FullPlayerView: View {
                         }
                     }
                 )
-                .tint(.accentColor)
 
                 HStack {
                     Text(formatTime(displayedTime))
-                        .font(.caption.monospacedDigit())
+                        .font(.caption2.monospacedDigit())
                         .foregroundColor(.secondary)
                     Spacer()
-                    Text(player.duration > 0 ? formatTime(player.duration) : "--:--")
-                        .font(.caption.monospacedDigit())
+                    Text(player.duration > 0 ? "-\(formatTime(max(0, player.duration - displayedTime)))" : "--:--")
+                        .font(.caption2.monospacedDigit())
                         .foregroundColor(.secondary)
                 }
             }
 
-            HStack(spacing: 0) {
-                Button {
-                    player.cyclePlaybackMode()
-                } label: {
-                    Image(systemName: player.playbackMode.symbolName)
-                        .font(.title3)
-                        .foregroundColor(.secondary)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(player.playbackMode.title)
-
-                Spacer()
-
+            // 播放控制主栏
+            HStack(spacing: 44) {
                 Button {
                     player.playPrevious()
                 } label: {
                     Image(systemName: "backward.fill")
-                        .font(.title2)
+                        .font(.system(size: 28, weight: .semibold))
                         .foregroundColor(.primary)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 52, height: 52)
                 }
-
-                Spacer()
 
                 Button {
                     player.togglePlayPause()
@@ -332,37 +357,64 @@ struct FullPlayerView: View {
                     Group {
                         if player.isLoading {
                             ProgressView()
-                                .frame(width: 58, height: 58)
+                                .frame(width: 56, height: 56)
                         } else {
-                            Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                                .font(.system(size: 58))
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 40, weight: .bold))
                                 .foregroundColor(.primary)
+                                .frame(width: 56, height: 56)
                         }
                     }
                 }
-
-                Spacer()
 
                 Button {
                     player.playNext(userInitiated: true)
                 } label: {
                     Image(systemName: "forward.fill")
-                        .font(.title2)
+                        .font(.system(size: 28, weight: .semibold))
                         .foregroundColor(.primary)
-                        .frame(width: 48, height: 48)
+                        .frame(width: 52, height: 52)
+                }
+            }
+
+            // 底部工具栏（播放模式 / 歌词切换 / AirPlay / 队列）
+            HStack {
+                Button {
+                    player.cyclePlaybackMode()
+                } label: {
+                    Image(systemName: player.playbackMode.symbolName)
+                        .font(.body.weight(.medium))
+                        .foregroundColor(player.playbackMode == .sequential ? .secondary : .accentColor)
+                        .frame(width: 40, height: 36)
                 }
 
                 Spacer()
 
                 Button {
-                    Task {
-                        await player.toggleFavorite(track)
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showLyricsView.toggle()
                     }
                 } label: {
-                    Image(systemName: isFav ? "heart.fill" : "heart")
-                        .font(.title3)
-                        .foregroundColor(isFav ? .red : .secondary)
-                        .frame(width: 44, height: 44)
+                    Image(systemName: showLyricsView ? "quote.bubble.fill" : "quote.bubble")
+                        .font(.body.weight(.medium))
+                        .foregroundColor(showLyricsView ? .accentColor : .secondary)
+                        .frame(width: 40, height: 36)
+                }
+
+                Spacer()
+
+                PlayerAirPlayButton()
+                    .frame(width: 40, height: 36)
+
+                Spacer()
+
+                Button {
+                    showQueueSheet = true
+                } label: {
+                    Image(systemName: "list.bullet")
+                        .font(.body.weight(.medium))
+                        .foregroundColor(.secondary)
+                        .frame(width: 40, height: 36)
                 }
             }
         }
@@ -371,7 +423,7 @@ struct FullPlayerView: View {
     // MARK: - Empty State
 
     private var emptyStateView: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 14) {
             Spacer()
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(Color(.secondarySystemGroupedBackground))
@@ -383,13 +435,11 @@ struct FullPlayerView: View {
                 )
 
             Text("未在播放")
-                .font(.title2.weight(.semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundColor(.primary)
-            Text("前往音乐页搜索歌曲或导入歌单即可开始播放")
+            Text("从音乐库选择歌曲即可开始")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
             Spacer()
         }
     }
@@ -401,6 +451,68 @@ struct FullPlayerView: View {
         let secs = totalSeconds % 60
         return String(format: "%02d:%02d", mins, secs)
     }
+}
+
+// MARK: - Slim Apple Music Style Progress Scrubber (iOS 15+)
+
+private struct SlimProgressScrubber: View {
+    @Binding var value: TimeInterval
+    let total: TimeInterval
+    @Binding var isDragging: Bool
+    let onEditingChanged: (Bool) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(1, geo.size.width)
+            let ratio = max(0, min(1, total > 0 ? value / total : 0))
+            let barHeight: CGFloat = isDragging ? 7 : 4
+
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color(.tertiarySystemFill))
+                    .frame(height: barHeight)
+
+                Capsule()
+                    .fill(isDragging ? Color.accentColor : Color.primary.opacity(0.85))
+                    .frame(width: width * ratio, height: barHeight)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        if !isDragging {
+                            isDragging = true
+                            onEditingChanged(true)
+                        }
+                        let newRatio = max(0, min(1, gesture.location.x / width))
+                        value = Double(newRatio) * total
+                    }
+                    .onEnded { gesture in
+                        let newRatio = max(0, min(1, gesture.location.x / width))
+                        value = Double(newRatio) * total
+                        isDragging = false
+                        onEditingChanged(false)
+                    }
+            )
+            .animation(.easeOut(duration: 0.12), value: isDragging)
+        }
+        .frame(height: 22)
+    }
+}
+
+// MARK: - AirPlay Route Picker
+
+private struct PlayerAirPlayButton: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView {
+        let view = AVRoutePickerView()
+        view.tintColor = .secondaryLabel
+        view.activeTintColor = UIColor(named: "AccentColor") ?? .systemBlue
+        view.prioritizesVideoDevices = false
+        return view
+    }
+
+    func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
 }
 
 // MARK: - Play Queue Sheet (UISheetPresentationController)

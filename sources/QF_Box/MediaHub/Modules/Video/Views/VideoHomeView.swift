@@ -4,11 +4,13 @@ import SwiftUI
 struct VideoHomeView: View {
     @State private var sources: [VideoSourceConfig] = []
     @State private var selectedSourceId: String?
+    @State private var recentRecords: [VideoRecord] = []
 
     @State private var categories: [VideoCategory] = []
     @State private var selectedCategoryId: String? = nil
     @State private var videos: [VideoSummary] = []
     @State private var currentPage: Int = 1
+    @State private var hasMorePages: Bool = true
 
     @State private var searchQuery: String = ""
     @State private var isSearchingMode: Bool = false
@@ -16,6 +18,7 @@ struct VideoHomeView: View {
     @State private var searchTask: Task<Void, Never>?
 
     @State private var isLoading: Bool = false
+    @State private var isLoadingMore: Bool = false
     @State private var errorMessage: String?
 
     private var selectedSource: VideoSourceConfig? {
@@ -26,9 +29,9 @@ struct VideoHomeView: View {
     }
 
     private let gridColumns = [
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10)
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
     ]
 
     var body: some View {
@@ -42,10 +45,16 @@ struct VideoHomeView: View {
             }
         }
         .background(Color(.systemBackground))
+        .refreshable {
+            if !isSearchingMode && !sources.isEmpty {
+                await loadBrowseData(reset: true)
+                await loadRecentRecords()
+            }
+        }
         .searchable(
             text: $searchQuery,
             placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "多源并发搜索影片"
+            prompt: "搜索片名、演员（多源并发）"
         )
         .onSubmit(of: .search) {
             startConcurrentSearch()
@@ -62,7 +71,7 @@ struct VideoHomeView: View {
                 } label: {
                     Image(systemName: "clock")
                 }
-                .accessibilityLabel("观看历史与收藏")
+                .accessibilityLabel("历史与收藏")
             }
 
             ToolbarItem(placement: .navigationBarTrailing) {
@@ -82,10 +91,10 @@ struct VideoHomeView: View {
                             }
                         } label: {
                             HStack(spacing: 4) {
-                                Text(selectedSource?.name ?? "选择源")
-                                    .font(.subheadline)
+                                Text(selectedSource?.name ?? "片源")
+                                    .font(.subheadline.weight(.medium))
                                 Image(systemName: "chevron.down")
-                                    .font(.caption2)
+                                    .font(.caption2.weight(.semibold))
                             }
                         }
                     }
@@ -101,6 +110,7 @@ struct VideoHomeView: View {
         }
         .onAppear {
             loadSourcesFromDB()
+            Task { await loadRecentRecords() }
         }
     }
 
@@ -108,7 +118,11 @@ struct VideoHomeView: View {
 
     @ViewBuilder
     private var browseContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
+            if !recentRecords.isEmpty {
+                continueWatchingShelf
+            }
+
             if !categories.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -118,26 +132,28 @@ struct VideoHomeView: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
                 }
             }
 
             if isLoading && videos.isEmpty {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("正在加载片库...")
+                    Text("正在加载...")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 60)
+                .padding(.top, 70)
             } else if let errorMessage, videos.isEmpty {
-                VStack(spacing: 10) {
+                VStack(spacing: 12) {
+                    Image(systemName: "wifi.exclamationmark")
+                        .font(.system(size: 30, weight: .light))
+                        .foregroundColor(.secondary)
                     Text(errorMessage)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
-                    Button("重新加载") {
+                    Button("重试") {
                         Task { await loadBrowseData(reset: true) }
                     }
                     .buttonStyle(.bordered)
@@ -146,8 +162,8 @@ struct VideoHomeView: View {
                 .padding(.top, 60)
                 .padding(.horizontal, 24)
             } else {
-                LazyVGrid(columns: gridColumns, spacing: 14) {
-                    ForEach(videos) { item in
+                LazyVGrid(columns: gridColumns, spacing: 16) {
+                    ForEach(Array(videos.enumerated()), id: \.element.id) { index, item in
                         if let source = selectedSource {
                             NavigationLink {
                                 VideoDetailView(summary: item, source: source)
@@ -155,29 +171,68 @@ struct VideoHomeView: View {
                                 VideoPosterCard(summary: item)
                             }
                             .buttonStyle(.plain)
+                            .onAppear {
+                                if index >= videos.count - 4 && hasMorePages && !isLoadingMore && !isLoading {
+                                    Task { await loadNextPage() }
+                                }
+                            }
                         }
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, categories.isEmpty ? 12 : 0)
 
-                if !videos.isEmpty {
-                    Button {
-                        Task { await loadNextPage() }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if isLoading { ProgressView() }
-                            Text(isLoading ? "加载中..." : "加载下一页")
-                        }
-                        .font(.subheadline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                if isLoadingMore {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("加载更多...")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
-                    .buttonStyle(.bordered)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
-                    .disabled(isLoading)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
                 }
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+    }
+
+    private var continueWatchingShelf: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("继续观看")
+                    .font(.title3.weight(.bold))
+                Spacer()
+                NavigationLink("全部") {
+                    VideoHistoryView(sources: sources)
+                }
+                .font(.subheadline)
+            }
+            .padding(.horizontal, 16)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(recentRecords.prefix(10)) { record in
+                        if let matchedSource = sources.first(where: { $0.id == record.sourceId }) {
+                            let summary = VideoSummary(
+                                sourceId: record.sourceId,
+                                sourceName: matchedSource.name,
+                                vodId: record.vodId,
+                                title: record.title,
+                                cover: record.coverURL,
+                                remarks: "第\(record.lastEpisodeIndex + 1)集"
+                            )
+                            NavigationLink {
+                                VideoDetailView(summary: summary, source: matchedSource)
+                            } label: {
+                                VideoPosterCard(summary: summary)
+                                    .frame(width: 108)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
             }
         }
     }
@@ -190,10 +245,10 @@ struct VideoHomeView: View {
         } label: {
             Text(title)
                 .font(.subheadline.weight(.medium))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
                 .background(
-                    isSelected ? Color.accentColor : Color(.secondarySystemGroupedBackground),
+                    isSelected ? Color.accentColor : Color(.secondarySystemFill),
                     in: Capsule()
                 )
                 .foregroundColor(isSelected ? .white : .primary)
@@ -205,23 +260,24 @@ struct VideoHomeView: View {
 
     @ViewBuilder
     private var concurrentSearchContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text(isLoading ? "正在并发检索已启用源..." : "聚合搜索完成")
+                Text(isLoading ? "正在并发搜索..." : "搜索结果")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
-                Spacer()
                 if isLoading {
                     ProgressView()
+                        .scaleEffect(0.8)
                 }
-                Button("返回浏览") {
+                Spacer()
+                Button("取消搜索") {
                     searchQuery = ""
                     cancelSearch()
                 }
                 .font(.subheadline)
             }
             .padding(.horizontal, 16)
-            .padding(.top, 10)
+            .padding(.top, 8)
 
             ForEach(searchChunks, id: \.sourceId) { chunk in
                 VStack(alignment: .leading, spacing: 10) {
@@ -235,7 +291,7 @@ struct VideoHomeView: View {
                                 .foregroundColor(.secondary)
                                 .lineLimit(1)
                         } else {
-                            Text("\(chunk.items.count) 条结果")
+                            Text("\(chunk.items.count) 项")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -244,7 +300,7 @@ struct VideoHomeView: View {
 
                     if !chunk.items.isEmpty,
                        let source = sources.first(where: { $0.id == chunk.sourceId }) {
-                        LazyVGrid(columns: gridColumns, spacing: 12) {
+                        LazyVGrid(columns: gridColumns, spacing: 14) {
                             ForEach(chunk.items) { item in
                                 NavigationLink {
                                     VideoDetailView(summary: item, source: source)
@@ -263,24 +319,23 @@ struct VideoHomeView: View {
     }
 
     private var emptySourcesGuide: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             Image(systemName: "film.stack")
-                .font(.system(size: 44))
+                .font(.system(size: 40, weight: .light))
                 .foregroundColor(.secondary)
-            Text("暂无已配置的影视源")
+            Text("暂无影视源")
                 .font(.headline)
-            Text("请先在「片源管理」中添加苹果 CMS v10 JSON 接口地址或自定义 JS 扩展脚本。")
+            Text("添加苹果 CMS 接口或 JS 扩展即可开始")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
-            NavigationLink("前往配置片源") {
+            NavigationLink("添加片源") {
                 VideoSourceManagerView()
             }
             .buttonStyle(.borderedProminent)
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 90)
+        .padding(.top, 110)
     }
 
     // MARK: - Data Loading
@@ -306,11 +361,21 @@ struct VideoHomeView: View {
         }
     }
 
+    private func loadRecentRecords() async {
+        recentRecords = (try? await DatabaseManager.shared.read { db in
+            try VideoRecord
+                .order(VideoRecord.Columns.updatedAt.desc)
+                .limit(12)
+                .fetchAll(db)
+        }) ?? []
+    }
+
     private func selectSource(_ source: VideoSourceConfig) {
         selectedSourceId = source.id
         selectedCategoryId = nil
         categories = []
         videos = []
+        hasMorePages = true
         Task {
             await loadCategoriesAndInitialList()
         }
@@ -321,6 +386,7 @@ struct VideoHomeView: View {
         isLoading = true
         errorMessage = nil
         currentPage = 1
+        hasMorePages = true
 
         async let catsTask = VideoAggregator.shared.fetchCategories(for: source)
         async let listTask = VideoAggregator.shared.fetchVideoList(for: source, categoryId: nil, page: 1)
@@ -329,10 +395,11 @@ struct VideoHomeView: View {
             let (cats, list) = try await (catsTask, listTask)
             categories = cats
             videos = list
+            hasMorePages = !list.isEmpty
         } catch {
-            // 若分类获取失败，仍尝试加载默认列表
             if let list = try? await VideoAggregator.shared.fetchVideoList(for: source, categoryId: nil, page: 1) {
                 videos = list
+                hasMorePages = !list.isEmpty
             } else {
                 errorMessage = error.localizedDescription
             }
@@ -344,10 +411,14 @@ struct VideoHomeView: View {
         guard let source = selectedSource else { return }
         if reset {
             currentPage = 1
-            videos = []
+            hasMorePages = true
+            isLoading = true
+            if videos.isEmpty {
+                errorMessage = nil
+            }
+        } else {
+            isLoadingMore = true
         }
-        isLoading = true
-        errorMessage = nil
 
         do {
             let pageItems = try await VideoAggregator.shared.fetchVideoList(
@@ -357,15 +428,20 @@ struct VideoHomeView: View {
             )
             if reset {
                 videos = pageItems
+                hasMorePages = !pageItems.isEmpty
             } else {
                 let existingIDs = Set(videos.map(\.id))
                 let uniqueNew = pageItems.filter { !existingIDs.contains($0.id) }
                 videos.append(contentsOf: uniqueNew)
+                hasMorePages = !uniqueNew.isEmpty
             }
         } catch {
-            errorMessage = error.localizedDescription
+            if reset {
+                errorMessage = error.localizedDescription
+            }
         }
         isLoading = false
+        isLoadingMore = false
     }
 
     private func loadNextPage() async {
@@ -416,37 +492,44 @@ private struct VideoPosterCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ZStack(alignment: .bottomTrailing) {
-                Group {
-                    if let url = URL(string: summary.cover), !summary.cover.isEmpty {
-                        AsyncImage(url: url) { phase in
-                            switch phase {
-                            case .success(let image):
-                                image.resizable().scaledToFill()
-                            default:
-                                placeholder
+            Color(.secondarySystemGroupedBackground)
+                .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                .overlay(
+                    Group {
+                        if let url = URL(string: summary.cover), !summary.cover.isEmpty {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .scaledToFill()
+                                default:
+                                    placeholder
+                                }
                             }
+                        } else {
+                            placeholder
                         }
-                    } else {
-                        placeholder
+                    }
+                )
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color(.separator).opacity(0.45), lineWidth: 0.5)
+                )
+                .overlay(alignment: .bottomTrailing) {
+                    if !summary.remarks.isEmpty {
+                        Text(summary.remarks)
+                            .font(.caption2.weight(.medium))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                            .padding(5)
                     }
                 }
-                .frame(height: 155)
-                .frame(maxWidth: .infinity)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                if !summary.remarks.isEmpty {
-                    Text(summary.remarks)
-                        .font(.caption2.weight(.medium))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        .padding(5)
-                }
-            }
 
             Text(summary.title)
                 .font(.caption.weight(.medium))
@@ -477,7 +560,7 @@ private struct VideoHistoryView: View {
             Section {
                 Picker("筛选", selection: $filterFavoritesOnly) {
                     Text("全部记录").tag(false)
-                    Text("仅看收藏").tag(true)
+                    Text("我的收藏").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .listRowBackground(Color.clear)
@@ -486,7 +569,7 @@ private struct VideoHistoryView: View {
 
             if filteredRecords.isEmpty {
                 Section {
-                    Text(filterFavoritesOnly ? "暂无收藏影视" : "暂无观看历史")
+                    Text(filterFavoritesOnly ? "暂无收藏影视" : "暂无观看记录")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
@@ -496,7 +579,7 @@ private struct VideoHistoryView: View {
                         let matchedSource = sources.first(where: { $0.id == record.sourceId })
                         let summary = VideoSummary(
                             sourceId: record.sourceId,
-                            sourceName: matchedSource?.name ?? "已删除源",
+                            sourceName: matchedSource?.name ?? "已移除片源",
                             vodId: record.vodId,
                             title: record.title,
                             cover: record.coverURL,
@@ -532,7 +615,7 @@ private struct VideoHistoryView: View {
                     .font(.body)
                     .foregroundColor(.primary)
                     .lineLimit(1)
-                Text("上次看至第 \(record.lastEpisodeIndex + 1) 集 · \(Int(record.lastPositionSec))s")
+                Text("看至第 \(record.lastEpisodeIndex + 1) 集 · \(Int(record.lastPositionSec)) 秒")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

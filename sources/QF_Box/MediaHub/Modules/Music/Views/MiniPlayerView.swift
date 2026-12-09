@@ -6,6 +6,9 @@ final class MiniPlayerView: UIView {
     var onTapPlayPause: (() -> Void)?
     var onTapNext: (() -> Void)?
 
+    private var progressRatio: CGFloat = 0
+    private var progressWidthConstraint: NSLayoutConstraint?
+
     private let blurView: UIVisualEffectView = {
         let effect = UIBlurEffect(style: .systemChromeMaterial)
         let view = UIVisualEffectView(effect: effect)
@@ -29,9 +32,20 @@ final class MiniPlayerView: UIView {
     private let artworkImageView: UIImageView = {
         let imageView = UIImageView()
         imageView.translatesAutoresizingMaskIntoConstraints = false
+        imageView.contentMode = .scaleAspectFill
+        imageView.isHidden = true
+        return imageView
+    }()
+
+    private let placeholderSymbolView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.translatesAutoresizingMaskIntoConstraints = false
         imageView.contentMode = .scaleAspectFit
         imageView.tintColor = .secondaryLabel
-        imageView.image = UIImage(systemName: "music.note")
+        imageView.image = UIImage(
+            systemName: "music.note",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        )
         return imageView
     }()
 
@@ -81,6 +95,20 @@ final class MiniPlayerView: UIView {
         return button
     }()
 
+    private let progressTrackView: UIView = {
+        let view = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = .clear
+        return view
+    }()
+
+    private let progressFillView: UIView = {
+        let view = UIView()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.backgroundColor = UIColor(named: "AccentColor") ?? .systemBlue
+        return view
+    }()
+
     // MARK: - Init
 
     override init(frame: CGRect) {
@@ -95,6 +123,11 @@ final class MiniPlayerView: UIView {
 
     override var intrinsicContentSize: CGSize {
         CGSize(width: UIView.noIntrinsicMetric, height: 52)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        progressWidthConstraint?.constant = blurView.bounds.width * progressRatio
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -115,11 +148,13 @@ final class MiniPlayerView: UIView {
 
     func setArtwork(_ image: UIImage?) {
         if let image {
-            artworkImageView.contentMode = .scaleAspectFill
             artworkImageView.image = image
+            artworkImageView.isHidden = false
+            placeholderSymbolView.isHidden = true
         } else {
-            artworkImageView.contentMode = .scaleAspectFit
-            artworkImageView.image = UIImage(systemName: "music.note")
+            artworkImageView.image = nil
+            artworkImageView.isHidden = true
+            placeholderSymbolView.isHidden = false
         }
     }
 
@@ -128,6 +163,12 @@ final class MiniPlayerView: UIView {
         var config = playPauseButton.configuration
         config?.image = UIImage(systemName: symbolName)
         playPauseButton.configuration = config
+    }
+
+    func setProgress(_ ratio: CGFloat) {
+        let clamped = max(0, min(1, ratio))
+        progressRatio = clamped
+        progressWidthConstraint?.constant = blurView.bounds.width * clamped
     }
 
     // MARK: - Setup
@@ -148,13 +189,16 @@ final class MiniPlayerView: UIView {
         ])
 
         artworkContainer.addSubview(artworkImageView)
+        artworkContainer.addSubview(placeholderSymbolView)
         NSLayoutConstraint.activate([
-            artworkImageView.centerXAnchor.constraint(equalTo: artworkContainer.centerXAnchor),
-            artworkImageView.centerYAnchor.constraint(equalTo: artworkContainer.centerYAnchor),
-            artworkImageView.widthAnchor.constraint(lessThanOrEqualTo: artworkContainer.widthAnchor, multiplier: 0.65),
-            artworkImageView.heightAnchor.constraint(lessThanOrEqualTo: artworkContainer.heightAnchor, multiplier: 0.65),
             artworkContainer.widthAnchor.constraint(equalToConstant: 36),
-            artworkContainer.heightAnchor.constraint(equalToConstant: 36)
+            artworkContainer.heightAnchor.constraint(equalToConstant: 36),
+            artworkImageView.topAnchor.constraint(equalTo: artworkContainer.topAnchor),
+            artworkImageView.bottomAnchor.constraint(equalTo: artworkContainer.bottomAnchor),
+            artworkImageView.leadingAnchor.constraint(equalTo: artworkContainer.leadingAnchor),
+            artworkImageView.trailingAnchor.constraint(equalTo: artworkContainer.trailingAnchor),
+            placeholderSymbolView.centerXAnchor.constraint(equalTo: artworkContainer.centerXAnchor),
+            placeholderSymbolView.centerYAnchor.constraint(equalTo: artworkContainer.centerYAnchor)
         ])
 
         let textStack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
@@ -167,7 +211,7 @@ final class MiniPlayerView: UIView {
 
         let controlsStack = UIStackView(arrangedSubviews: [playPauseButton, nextButton])
         controlsStack.axis = .horizontal
-        controlsStack.spacing = 4
+        controlsStack.spacing = 2
         controlsStack.alignment = .center
         controlsStack.translatesAutoresizingMaskIntoConstraints = false
         controlsStack.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -180,14 +224,30 @@ final class MiniPlayerView: UIView {
         contentStack.translatesAutoresizingMaskIntoConstraints = false
 
         blurView.contentView.addSubview(contentStack)
+        blurView.contentView.addSubview(progressTrackView)
+        progressTrackView.addSubview(progressFillView)
+
+        let widthConstraint = progressFillView.widthAnchor.constraint(equalToConstant: 0)
+        progressWidthConstraint = widthConstraint
+
         NSLayoutConstraint.activate([
             contentStack.leadingAnchor.constraint(equalTo: blurView.contentView.leadingAnchor, constant: 10),
             contentStack.trailingAnchor.constraint(equalTo: blurView.contentView.trailingAnchor, constant: -8),
             contentStack.centerYAnchor.constraint(equalTo: blurView.contentView.centerYAnchor),
-            playPauseButton.widthAnchor.constraint(equalToConstant: 36),
-            playPauseButton.heightAnchor.constraint(equalToConstant: 36),
-            nextButton.widthAnchor.constraint(equalToConstant: 36),
-            nextButton.heightAnchor.constraint(equalToConstant: 36)
+            playPauseButton.widthAnchor.constraint(equalToConstant: 34),
+            playPauseButton.heightAnchor.constraint(equalToConstant: 34),
+            nextButton.widthAnchor.constraint(equalToConstant: 34),
+            nextButton.heightAnchor.constraint(equalToConstant: 34),
+
+            progressTrackView.leadingAnchor.constraint(equalTo: blurView.contentView.leadingAnchor),
+            progressTrackView.trailingAnchor.constraint(equalTo: blurView.contentView.trailingAnchor),
+            progressTrackView.bottomAnchor.constraint(equalTo: blurView.contentView.bottomAnchor),
+            progressTrackView.heightAnchor.constraint(equalToConstant: 2),
+
+            progressFillView.leadingAnchor.constraint(equalTo: progressTrackView.leadingAnchor),
+            progressFillView.topAnchor.constraint(equalTo: progressTrackView.topAnchor),
+            progressFillView.bottomAnchor.constraint(equalTo: progressTrackView.bottomAnchor),
+            widthConstraint
         ])
 
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(handleCardTap))
@@ -201,6 +261,13 @@ final class MiniPlayerView: UIView {
     // MARK: - Actions
 
     @objc private func handleCardTap() {
+        UIView.animate(withDuration: 0.08, animations: {
+            self.transform = CGAffineTransform(scaleX: 0.985, y: 0.985)
+        }) { _ in
+            UIView.animate(withDuration: 0.14) {
+                self.transform = .identity
+            }
+        }
         onTapCard?()
     }
 

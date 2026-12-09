@@ -170,13 +170,23 @@ final class MainTabBarController: UITabBarController {
             } else {
                 self.miniPlayerView.configure(
                     title: "未在播放",
-                    subtitle: "前往音乐页搜索或导入歌单",
+                    subtitle: "轻点音乐页曲目开始播放",
                     artwork: nil,
                     isPlaying: false
                 )
+                self.miniPlayerView.setProgress(0)
             }
         }
         .store(in: &cancellables)
+
+        Publishers.CombineLatest(player.$currentTime, player.$duration)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] currentTime, duration in
+                guard let self else { return }
+                let ratio = duration > 0 ? CGFloat(currentTime / duration) : 0
+                self.miniPlayerView.setProgress(ratio)
+            }
+            .store(in: &cancellables)
     }
 
     func setMiniPlayerVisible(_ visible: Bool, animated: Bool = true) {

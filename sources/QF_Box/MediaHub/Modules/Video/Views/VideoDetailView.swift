@@ -18,6 +18,7 @@ struct VideoDetailView: View {
 
     @State private var selectedSourceIndex: Int = 0
     @State private var watchRecord: VideoRecord?
+    @State private var isDescExpanded: Bool = false
     @State private var showEpisodeSheet: Bool = false
     @State private var playerLaunchItem: PlayerLaunchItem?
 
@@ -26,12 +27,12 @@ struct VideoDetailView: View {
             if isLoading {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("正在加载影视详情...")
+                    Text("正在加载详情...")
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.top, 80)
+                .padding(.top, 90)
             } else if let errorMessage {
                 VStack(spacing: 12) {
                     Image(systemName: "exclamationmark.triangle")
@@ -82,87 +83,128 @@ struct VideoDetailView: View {
         }
     }
 
-    // MARK: - Content
+    // MARK: - Editorial Detail Layout
 
     @ViewBuilder
     private func detailContent(_ detail: VideoDetail) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            // 顶部信息区
-            HStack(alignment: .top, spacing: 14) {
-                posterView(urlString: detail.cover.isEmpty ? summary.cover : detail.cover)
+        let coverURLString = detail.cover.isEmpty ? summary.cover : detail.cover
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(detail.title)
-                        .font(.title3.weight(.semibold))
-                        .foregroundColor(.primary)
-                        .lineLimit(2)
-
-                    Text("片源：\(detail.sourceName)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    if let record = watchRecord, record.introSkipSec > 0 {
-                        Text("片头跳过：\(Int(record.introSkipSec)) 秒")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 22) {
+            ZStack(alignment: .bottom) {
+                // 柔和自适应海报底色材质
+                if let url = URL(string: coverURLString), !coverURLString.isEmpty {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let image) = phase {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .blur(radius: 40)
+                                .opacity(0.28)
+                        }
                     }
+                    .frame(height: 220)
+                    .clipped()
+                    .overlay(.regularMaterial)
+                    .mask(
+                        LinearGradient(
+                            colors: [.black, .black.opacity(0.4), .clear],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                }
 
-                    Spacer(minLength: 4)
+                HStack(alignment: .bottom, spacing: 16) {
+                    posterView(urlString: coverURLString)
 
-                    HStack(spacing: 10) {
-                        Button {
-                            let targetEp = watchRecord?.lastEpisodeIndex ?? 0
-                            launchPlayer(detail: detail, sourceIndex: selectedSourceIndex, episodeIndex: targetEp)
-                        } label: {
-                            Label(
-                                watchRecord != nil ? "继续播放" : "立即播放",
-                                systemImage: "play.fill"
-                            )
-                            .font(.subheadline.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(detail.title)
+                            .font(.title3.weight(.bold))
+                            .foregroundColor(.primary)
+                            .lineLimit(2)
+
+                        HStack(spacing: 8) {
+                            Text(detail.sourceName)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Color(.secondarySystemFill), in: Capsule())
+
+                            if let record = watchRecord, record.introSkipSec > 0 {
+                                Text("跳片头 \(Int(record.introSkipSec))s")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(detail.playSources.isEmpty)
 
-                        Button {
-                            Task { await toggleFavorite(detail: detail) }
-                        } label: {
-                            Image(systemName: (watchRecord?.isFavorite ?? false) ? "heart.fill" : "heart")
-                                .font(.body)
-                                .foregroundColor((watchRecord?.isFavorite ?? false) ? .red : .primary)
+                        Spacer(minLength: 4)
+
+                        HStack(spacing: 10) {
+                            Button {
+                                let targetEp = watchRecord?.lastEpisodeIndex ?? 0
+                                launchPlayer(detail: detail, sourceIndex: selectedSourceIndex, episodeIndex: targetEp)
+                            } label: {
+                                Label(
+                                    watchRecord != nil ? "继续第\((watchRecord?.lastEpisodeIndex ?? 0) + 1)集" : "立即播放",
+                                    systemImage: "play.fill"
+                                )
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 4)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(detail.playSources.isEmpty)
+
+                            Button {
+                                Task { await toggleFavorite(detail: detail) }
+                            } label: {
+                                Image(systemName: (watchRecord?.isFavorite ?? false) ? "heart.fill" : "heart")
+                                    .font(.body)
+                                    .foregroundColor((watchRecord?.isFavorite ?? false) ? .red : .primary)
+                                    .frame(width: 24, height: 24)
+                            }
+                            .buttonStyle(.bordered)
                         }
-                        .buttonStyle(.bordered)
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
 
-            // 简介
             if !detail.desc.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("简介")
                         .font(.headline)
+
                     Text(detail.desc)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
-                        .lineSpacing(3)
+                        .lineSpacing(4)
+                        .lineLimit(isDescExpanded ? nil : 3)
+
+                    Button(isDescExpanded ? "收起" : "展开全文") {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            isDescExpanded.toggle()
+                        }
+                    }
+                    .font(.caption.weight(.medium))
                 }
                 .padding(.horizontal, 16)
             }
 
-            // 线路与选集
             if detail.playSources.isEmpty {
                 Text("暂无可用播放线路")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .padding(.horizontal, 16)
             } else {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     HStack {
-                        Text("播放线路")
+                        Text("选集与线路")
                             .font(.headline)
                         Spacer()
-                        Button("选集抽屉") {
+                        Button("全部选集") {
                             showEpisodeSheet = true
                         }
                         .font(.subheadline)
@@ -177,12 +219,12 @@ struct VideoDetailView: View {
                                 } label: {
                                     Text(src.name)
                                         .font(.subheadline.weight(.medium))
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 7)
                                         .background(
                                             idx == selectedSourceIndex
                                                 ? Color.accentColor
-                                                : Color(.secondarySystemGroupedBackground),
+                                                : Color(.secondarySystemFill),
                                             in: Capsule()
                                         )
                                         .foregroundColor(idx == selectedSourceIndex ? .white : .primary)
@@ -196,7 +238,7 @@ struct VideoDetailView: View {
                     if detail.playSources.indices.contains(selectedSourceIndex) {
                         let episodes = detail.playSources[selectedSourceIndex].episodes
                         let columns = [
-                            GridItem(.adaptive(minimum: 84), spacing: 8)
+                            GridItem(.adaptive(minimum: 76), spacing: 8)
                         ]
 
                         LazyVGrid(columns: columns, spacing: 8) {
@@ -217,9 +259,16 @@ struct VideoDetailView: View {
                                         .padding(.horizontal, 6)
                                         .background(
                                             isLastWatched
-                                                ? Color.accentColor.opacity(0.15)
+                                                ? Color.accentColor.opacity(0.14)
                                                 : Color(.secondarySystemGroupedBackground),
                                             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                                .stroke(
+                                                    isLastWatched ? Color.accentColor.opacity(0.45) : Color(.separator).opacity(0.35),
+                                                    lineWidth: 0.5
+                                                )
                                         )
                                         .foregroundColor(isLastWatched ? .accentColor : .primary)
                                 }
@@ -231,7 +280,7 @@ struct VideoDetailView: View {
                 }
             }
         }
-        .padding(.bottom, 24)
+        .padding(.bottom, 28)
     }
 
     private func posterView(urlString: String) -> some View {
@@ -249,9 +298,13 @@ struct VideoDetailView: View {
                 posterPlaceholder
             }
         }
-        .frame(width: 110, height: 155)
+        .frame(width: 112, height: 162)
         .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color(.separator).opacity(0.5), lineWidth: 0.5)
+        )
     }
 
     private var posterPlaceholder: some View {
