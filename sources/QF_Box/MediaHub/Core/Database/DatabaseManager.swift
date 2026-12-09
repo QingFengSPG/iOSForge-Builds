@@ -1,0 +1,287 @@
+import Foundation
+import GRDB
+
+enum DatabaseError: LocalizedError {
+    case notInitialized
+    case applicationSupportUnavailable
+
+    var errorDescription: String? {
+        switch self {
+        case .notInitialized:
+            return "数据库尚未初始化"
+        case .applicationSupportUnavailable:
+            return "无法访问应用本地存储目录"
+        }
+    }
+}
+
+final class DatabaseManager: @unchecked Sendable {
+    static let shared = DatabaseManager()
+
+    private let lock = NSLock()
+    private var _dbWriter: (any DatabaseWriter)?
+
+    /// 供主应用使用的持久化数据库路径
+    private static let databaseFileName = "app_database.sqlite"
+    private static let directoryName = "MediaHub"
+
+    private init() {}
+
+    /// 供单元测试或 SwiftUI 预览注入自定义 DatabaseWriter（如内存数据库）
+    init(dbWriter: any DatabaseWriter) throws {
+        self._dbWriter = dbWriter
+        try Self.migrator.migrate(dbWriter)
+    }
+
+    /// 创建用于单元测试或 SwiftUI Preview 的内存数据库实例
+    static func makeInMemory() throws -> DatabaseManager {
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        let dbQueue = try DatabaseQueue(configuration: config)
+        return try DatabaseManager(dbWriter: dbQueue)
+    }
+
+    /// 初始化磁盘数据库并执行 Schema 迁移（幂等，可重复安全调用）
+    func setup() throws {
+        lock.lock()
+        defer { lock.unlock() }
+
+        if _dbWriter != nil {
+            return
+        }
+
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            var previewConfig = Configuration()
+            previewConfig.foreignKeysEnabled = true
+            let previewQueue = try DatabaseQueue(configuration: previewConfig)
+            try Self.migrator.migrate(previewQueue)
+            _dbWriter = previewQueue
+            return
+        }
+
+        let dbURL = try Self.databaseFileURL()
+        var config = Configuration()
+        config.foreignKeysEnabled = true
+        config.prepareDatabase { db in
+            // 启用外键约束及合理的忙等待超时，减少并发读写冲突
+            try db.execute(sql: "PRAGMA busy_timeout = 5000")
+        }
+
+        let dbPool = try DatabasePool(path: dbURL.path, configuration: config)
+        try Self.migrator.migrate(dbPool)
+        _dbWriter = dbPool
+    }
+
+    /// 获取已初始化的 DatabaseWriter；若尚未显式调用 setup()，会自动尝试初始化
+    func writer() throws -> any DatabaseWriter {
+        lock.lock()
+        if let existing = _dbWriter {
+            lock.unlock()
+            return existing
+        }
+        lock.unlock()
+
+        try setup()
+
+        lock.lock()
+        defer { lock.unlock() }
+        guard let initialized = _dbWriter else {
+            throw DatabaseError.notInitialized
+        }
+        return initialized
+    }
+
+    // MARK: - Async Read / Write Helpers (iOS 15+)
+
+    func read<T: Sendable>(_ value: @Sendable @escaping (Database) throws -> T) async throws -> T {
+        let dbWriter = try writer()
+        return try await dbWriter.read(value)
+    }
+
+    func write<T: Sendable>(_ updates: @Sendable @escaping (Database) throws -> T) async throws -> T {
+        let dbWriter = try writer()
+        return try await dbWriter.write(updates)
+    }
+
+    /// 获取数据库文件大小（字节），用于设置页缓存统计与清理展示
+    func databaseFileSizeBytes() -> Int64 {
+        guard let url = try? Self.databaseFileURL() else { return 0 }
+        let walURL = URL(fileURLWithPath: url.path + "-wal")
+        let shmURL = URL(fileURLWithPath: url.path + "-shm")
+        let fm = FileManager.default
+        return [url, walURL, shmURL].reduce(Int64(0)) { partial, fileURL in
+            let attrs = try? fm.attributesOfItem(atPath: fileURL.path)
+            let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+            return partial + size
+        }
+    }
+
+    // MARK: - Path Resolution
+
+    private static func databaseFileURL() throws -> URL {
+        guard let appSupportURL = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else {
+            throw DatabaseError.applicationSupportUnavailable
+        }
+
+        let folderURL = appSupportURL.appendingPathComponent(directoryName, isDirectory: true)
+        if !FileManager.default.fileExists(atPath: folderURL.path) {
+            try FileManager.default.createDirectory(
+                at: folderURL,
+                withIntermediateDirectories: true,
+                attributes: nil
+            )
+        }
+        return folderURL.appendingPathComponent(databaseFileName, isDirectory: false)
+    }
+
+    // MARK: - GRDB Migrations
+
+    private static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+
+        #if DEBUG
+        // 开发阶段若修改已有迁移结构可按需开启；默认保留增量迁移习惯
+        migrator.eraseDatabaseOnSchemaChange = false
+        #endif
+
+        migrator.registerMigration("v1_initial_schema") { db in
+            // 1. 影视源配置表
+            try db.create(table: VideoSourceConfig.databaseTableName) { t in
+                t.primaryKey("id", .text).notNull()
+                t.column("name", .text).notNull()
+                t.column("type", .text).notNull()
+                t.column("content", .text).notNull()
+                t.column("isEnabled", .boolean).notNull().defaults(to: true)
+                t.column("sortOrder", .integer).notNull().defaults(to: 0)
+            }
+            try db.create(
+                index: "idx_video_sources_sort_order",
+                on: VideoSourceConfig.databaseTableName,
+                columns: ["sortOrder"]
+            )
+
+            // 2. 影视收藏与观看历史表
+            try db.create(table: VideoRecord.databaseTableName) { t in
+                t.primaryKey("id", .text).notNull()
+                t.column("sourceId", .text).notNull()
+                t.column("vodId", .text).notNull()
+                t.column("title", .text).notNull()
+                t.column("coverURL", .text).notNull().defaults(to: "")
+                t.column("isFavorite", .boolean).notNull().defaults(to: false)
+                t.column("lastEpisodeIndex", .integer).notNull().defaults(to: 0)
+                t.column("lastPositionSec", .double).notNull().defaults(to: 0)
+                t.column("introSkipSec", .double).notNull().defaults(to: 0)
+                t.column("updatedAt", .datetime).notNull()
+            }
+            try db.create(
+                index: "idx_video_records_updated_at",
+                on: VideoRecord.databaseTableName,
+                columns: ["updatedAt"]
+            )
+            try db.create(
+                index: "idx_video_records_favorite",
+                on: VideoRecord.databaseTableName,
+                columns: ["isFavorite", "updatedAt"]
+            )
+
+            // 3. 音乐曲目与本地歌单表
+            try db.create(table: MusicTrack.databaseTableName) { t in
+                t.primaryKey("id", .text).notNull()
+                t.column("server", .text).notNull()
+                t.column("trackId", .text).notNull()
+                t.column("name", .text).notNull()
+                t.column("artist", .text).notNull()
+                t.column("albumPic", .text).notNull().defaults(to: "")
+                t.column("isFavorite", .boolean).notNull().defaults(to: false)
+                t.column("addedAt", .datetime).notNull()
+            }
+            try db.create(
+                index: "idx_music_tracks_added_at",
+                on: MusicTrack.databaseTableName,
+                columns: ["addedAt"]
+            )
+
+            // 4. 小说书架表
+            try db.create(table: NovelBook.databaseTableName) { t in
+                t.primaryKey("bookId", .text).notNull()
+                t.column("title", .text).notNull()
+                t.column("author", .text)
+                t.column("tocURL", .text).notNull()
+                t.column("currentChapterIndex", .integer).notNull().defaults(to: 0)
+                t.column("scrollOffset", .double).notNull().defaults(to: 0)
+                t.column("customRuleJSON", .text)
+                t.column("updatedAt", .datetime).notNull()
+            }
+            try db.create(
+                index: "idx_novel_books_updated_at",
+                on: NovelBook.databaseTableName,
+                columns: ["updatedAt"]
+            )
+
+            // 5. 小说章节与正文缓存表
+            try db.create(table: NovelChapter.databaseTableName) { t in
+                t.primaryKey("chapterId", .text).notNull()
+                t.column("bookId", .text)
+                    .notNull()
+                    .references(NovelBook.databaseTableName, column: "bookId", onDelete: .cascade)
+                t.column("index", .integer).notNull()
+                t.column("title", .text).notNull()
+                t.column("sourceURL", .text).notNull()
+                t.column("content", .text)
+            }
+            try db.create(
+                index: "idx_novel_chapters_book_index",
+                on: NovelChapter.databaseTableName,
+                columns: ["bookId", "index"]
+            )
+        }
+
+        migrator.registerMigration("v2_builtin_video_sources") { db in
+            let builtInSources: [VideoSourceConfig] = [
+                VideoSourceConfig(
+                    id: "builtin_maotai_josn",
+                    name: "茅台资源 (综合)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/at/josn/",
+                    isEnabled: true,
+                    sortOrder: 0
+                ),
+                VideoSourceConfig(
+                    id: "builtin_maotai_xmlsea",
+                    name: "茅台资源 (海洋/飞飞/赞片)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/at/xmlsea/",
+                    isEnabled: false,
+                    sortOrder: 1
+                ),
+                VideoSourceConfig(
+                    id: "builtin_maotai_xml",
+                    name: "茅台资源 (苹果CMS XML)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/at/xml/",
+                    isEnabled: false,
+                    sortOrder: 2
+                ),
+                VideoSourceConfig(
+                    id: "builtin_maotai_mtyun_xml",
+                    name: "茅台资源 (多米 mtyun)",
+                    type: "cms_json",
+                    content: "https://caiji.maotaizy.cc/api.php/provide/vod/from/mtyun/at/xml/",
+                    isEnabled: false,
+                    sortOrder: 3
+                )
+            ]
+
+            for source in builtInSources {
+                if try VideoSourceConfig.fetchOne(db, key: source.id) == nil {
+                    try source.insert(db)
+                }
+            }
+        }
+
+        return migrator
+    }
+}
