@@ -325,18 +325,28 @@ struct NovelReaderView: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             .overlay(
                 GeometryReader { tapGeo in
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture { location in
-                            let ratio = location.x / max(1, tapGeo.size.width)
-                            if ratio < 0.3 {
+                    HStack(spacing: 0) {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(width: tapGeo.size.width * 0.3)
+                            .onTapGesture {
                                 goToPreviousPageOrChapter()
-                            } else if ratio > 0.7 {
-                                goToNextPageOrChapter()
-                            } else {
+                            }
+
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(width: tapGeo.size.width * 0.4)
+                            .onTapGesture {
                                 toggleHUD()
                             }
-                        }
+
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(width: tapGeo.size.width * 0.3)
+                            .onTapGesture {
+                                goToNextPageOrChapter()
+                            }
+                    }
                 }
             )
 
@@ -623,9 +633,10 @@ struct NovelReaderView: View {
 
     private func initializeChaptersIfNeeded() async {
         guard chapters.isEmpty else { return }
+        let targetBookId = book.bookId
         let fetched = (try? await DatabaseManager.shared.read { db in
             try NovelChapter
-                .filter(NovelChapter.Columns.bookId == book.bookId)
+                .filter(NovelChapter.Columns.bookId == targetBookId)
                 .order(NovelChapter.Columns.index.asc)
                 .fetchAll(db)
         }) ?? []
