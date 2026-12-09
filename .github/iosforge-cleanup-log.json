@@ -39,5 +39,21 @@
       "retained_run_number": 23
     }
   ],
+  "notification_deletions": [
+    {
+      "timestamp": "2026-12-10T00:18:11+08:00",
+      "removed": [
+        {
+          "run_id": 48345476139,
+          "issue_number": 1,
+          "body_reset": true
+        },
+        {
+          "issue_number": 1,
+          "container_closed": true
+        }
+      ]
+    }
+  ],
   "build_results": []
 }
