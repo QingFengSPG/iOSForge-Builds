@@ -27,6 +27,14 @@
       "detail": "",
       "run_number": 1,
       "workflow_conclusion": "skipped"
+    },
+    {
+      "timestamp": "2026-12-09T16:49:56+08:00",
+      "cleanup_run_id": 48264544424,
+      "result": "cleaned",
+      "run_number": 2,
+      "managed_builds": 0,
+      "detail": "本轮只清理到期编译任务及旧清理检查。当前清理检查 #2 是本轮记录，留待下次检查回收；网页发布和其他工作流记录不在编译清理范围。"
     }
   ],
   "system_deletions": [
