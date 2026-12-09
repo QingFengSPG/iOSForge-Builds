@@ -2,5 +2,15 @@
   "version": 1,
   "date": "2026-12-09",
   "timezone": "Asia/Shanghai",
-  "entries": []
+  "entries": [],
+  "checks": [
+    {
+      "cleanup_run_id": 48263235163,
+      "timestamp": "2026-12-09T16:41:22+08:00",
+      "result": "legacy_completed",
+      "detail": "",
+      "run_number": 1,
+      "workflow_conclusion": "skipped"
+    }
+  ]
 }
