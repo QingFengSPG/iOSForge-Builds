@@ -210,6 +210,22 @@
       "deleted_run_numbers": {
         "48313188392": 15
       }
+    },
+    {
+      "timestamp": "2026-12-09T22:00:51+08:00",
+      "cleanup_run_id": 48317805155,
+      "deleted_run_ids": [
+        48316020901
+      ],
+      "actions_runs_deleted": 1,
+      "repository_items_deleted": 2,
+      "removed_paths": [
+        "sources/Download/MediaHub-unsigned.ipa",
+        "sources/QF_Box"
+      ],
+      "deleted_run_numbers": {
+        "48316020901": 16
+      }
     }
   ],
   "checks": [
@@ -969,6 +985,26 @@
       "build_type": "ipa",
       "created_at": "2026-12-09T13:31:12Z",
       "completed_at": "2026-12-09T13:36:02Z",
+      "archived": true,
+      "diagnostic_jobs": []
+    },
+    {
+      "repository": "QingFengSPG/iOSForge-Builds",
+      "id": 48316020901,
+      "run_number": 16,
+      "name": "iOSForge · ipa · main · 2e43e66064fa4aa6b94c51d7",
+      "display_title": "iOSForge · ipa · main · 2e43e66064fa4aa6b94c51d7",
+      "path": ".github/workflows/build.yml",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "6074ea7b1861a56f12ba05ec6f6397a7c22ff7de",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "request_id": "2e43e66064fa4aa6b94c51d7",
+      "build_type": "ipa",
+      "created_at": "2026-12-09T13:46:19Z",
+      "completed_at": "2026-12-09T13:55:44Z",
       "archived": true,
       "diagnostic_jobs": []
     }
