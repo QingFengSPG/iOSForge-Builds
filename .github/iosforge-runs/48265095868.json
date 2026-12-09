@@ -33,5 +33,44 @@
         "notice": ""
       }
     ]
+  },
+  "cleanup_pending": {
+    "actions_record": true,
+    "result": {
+      "repository": "QingFengSPG/iOSForge-Builds",
+      "id": 48265095868,
+      "run_number": 3,
+      "name": "iOSForge · ipa · main · 369461040b31ade2e5153b90",
+      "display_title": "iOSForge · ipa · main · 369461040b31ade2e5153b90",
+      "path": ".github/workflows/build.yml",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "aa323b935e8c4180ae6786359d95710ae8e6c462",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 1,
+      "request_id": "369461040b31ade2e5153b90",
+      "build_type": "ipa",
+      "created_at": "2026-12-09T08:52:50Z",
+      "completed_at": "2026-12-09T08:53:44Z",
+      "archived": true,
+      "diagnostic_jobs": [
+        {
+          "id": 148168473821,
+          "name": "Build iOS 15+ IPA",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "number": 4,
+              "name": "Build and package IPA",
+              "conclusion": "failure"
+            }
+          ],
+          "text": "2026-12-09T08:53:24.5820080Z     SDKROOT = iphoneos18.5\n2026-12-09T08:53:24.5820430Z \n2026-12-09T08:53:26.5367270Z 2026-12-09 08:53:26.535 xcodebuild[1510:7050] unknown class name PBXRemoteSwiftPackageReference\n2026-12-09T08:53:26.5435230Z 2026-12-09 08:53:26.542 xcodebuild[1510:7050] Writing error result bundle to /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/ResultBundle_2026-09-12_08-53-0026.xcresult\n2026-12-09T08:53:26.9434550Z xcodebuild: error: Unable to read project 'MediaHub.xcodeproj' from folder '/Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box'.\n2026-12-09T08:53:26.9614290Z \tReason: The project ‘MediaHub’ is damaged and cannot be opened. Examine the project file for invalid edits or unresolved source control conflicts.\n2026-12-09T08:53:26.9711830Z \n2026-12-09T08:53:26.9712910Z IPA 工程：sources/QF_Box/MediaHub.xcodeproj；Scheme：MediaHub\n2026-12-09T08:53:26.9821670Z Path: /Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box/MediaHub.xcodeproj\n2026-12-09T08:53:27.0234120Z $ /usr/bin/xcodebuild -project /Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box/MediaHub.xcodeproj -scheme MediaHub -configuration Release -sdk iphoneos -destination generic/platform=iOS -archivePath /Users/runner/work/iOSForge-Builds/iOSForge-Builds/dist/.iosforge-l5rtykaj/App.xcarchive archive IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE=\n2026-12-09T08:53:27.0323260Z Exception: unknown class name PBXRemoteSwiftPackageReference\n2026-12-09T08:53:27.0407180Z \n2026-12-09T08:53:27.0509710Z \n2026-12-09T08:53:27.0613770Z error: Command failed with exit code 74: /usr/bin/xcodebuild -project /Users/runner/work/iOSForge-Builds/iOSForge-Builds/sources/QF_Box/MediaHub.xcodeproj -scheme MediaHub -configuration Release -sdk iphoneos -destination generic/platform=iOS -archivePath /Users/runner/work/iOSForge-Builds/iOSForge-Builds/dist/.iosforge-l5rtykaj/App.xcarchive archive IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE=\n2026-12-09T08:53:27.0720710Z ##[error]Process completed with exit code 1.\n2026-12-09T08:53:27.1313440Z Post job cleanup.\n2026-12-09T08:53:27.1351910Z ##[start-action display=Run actions/setup-python@v5;id=__92bccc17-faa3-46ef-859f-9797c2cfe62f.__actions_setup-python]\n2026-12-09T08:53:27.1364440Z ##[end-action id=__92bccc17-faa3-46ef-859f-9797c2cfe62f.__actions_setup-python;outcome=skipped;conclusion=skipped;duration_ms=0]\n2026-12-09T08:53:27.1918610Z Post job cleanup.\n2026-12-09T08:53:29.5410570Z [command]/opt/homebrew/bin/git version",
+          "notice": ""
+        }
+      ]
+    }
   }
 }
