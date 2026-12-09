@@ -1,7 +1,7 @@
 {
   "version": 1,
   "enabled": true,
-  "delete_failed_runs": true,
+  "delete_failed_runs": false,
   "success_retention_minutes": 5,
   "notify_via_github": true
 }
