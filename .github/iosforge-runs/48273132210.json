@@ -12,5 +12,12 @@
     "sha": "5ddb6ce016571f2ca31a7e136db378b8ef5f5b3d"
   },
   "source_head_sha": "4c7486edf908ce42fddee40c0ef9d7028aa903bb",
-  "outputs": []
+  "outputs": [
+    {
+      "path": "sources/Download/MediaHub-unsigned.ipa",
+      "sha": "a3c7b742381df4e1838a5d7f72879d35d71f8220"
+    }
+  ],
+  "status": "success",
+  "completed_at": "2026-12-09T09:51:24Z"
 }
