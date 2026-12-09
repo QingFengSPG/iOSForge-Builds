@@ -1,0 +1,662 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000024 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000022 /* GRDB */; };
+		A10000000000000000000025 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000023 /* SwiftSoup */; };
+		D10000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000001 /* AppDelegate.swift */; };
+		D10000000000000000000002 /* MainTabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* MainTabBarController.swift */; };
+		D10000000000000000000003 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000003 /* SceneDelegate.swift */; };
+		D10000000000000000000004 /* DatabaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000004 /* DatabaseManager.swift */; };
+		D10000000000000000000005 /* DatabaseModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000005 /* DatabaseModels.swift */; };
+		D10000000000000000000006 /* JSSandboxEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000006 /* JSSandboxEngine.swift */; };
+		D10000000000000000000007 /* NetworkClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000007 /* NetworkClient.swift */; };
+		D10000000000000000000008 /* NativeSheetModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000008 /* NativeSheetModifier.swift */; };
+		D10000000000000000000009 /* AudioPlayerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000009 /* AudioPlayerManager.swift */; };
+		D1000000000000000000000A /* LRCParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000A /* LRCParser.swift */; };
+		D1000000000000000000000B /* MetingConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000B /* MetingConfig.swift */; };
+		D1000000000000000000000C /* MetingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000C /* MetingService.swift */; };
+		D1000000000000000000000D /* FullPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000D /* FullPlayerView.swift */; };
+		D1000000000000000000000E /* MiniPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000E /* MiniPlayerView.swift */; };
+		D1000000000000000000000F /* MusicHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000000F /* MusicHomeView.swift */; };
+		D10000000000000000000010 /* NovelBrowserViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000010 /* NovelBrowserViewController.swift */; };
+		D10000000000000000000011 /* NovelParserService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000011 /* NovelParserService.swift */; };
+		D10000000000000000000012 /* BookshelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000012 /* BookshelfView.swift */; };
+		D10000000000000000000013 /* NovelReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000013 /* NovelReaderView.swift */; };
+		D10000000000000000000014 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000014 /* SettingsView.swift */; };
+		D10000000000000000000015 /* CMSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000015 /* CMSParser.swift */; };
+		D10000000000000000000016 /* JSVideoSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000016 /* JSVideoSource.swift */; };
+		D10000000000000000000017 /* VideoAggregator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000017 /* VideoAggregator.swift */; };
+		D10000000000000000000018 /* VideoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000018 /* VideoModels.swift */; };
+		D10000000000000000000019 /* HybridVideoPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000019 /* HybridVideoPlayerView.swift */; };
+		D1000000000000000000001A /* VideoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001A /* VideoDetailView.swift */; };
+		D1000000000000000000001B /* VideoHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001B /* VideoHomeView.swift */; };
+		D1000000000000000000001C /* VideoSourceManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001C /* VideoSourceManagerView.swift */; };
+		D10000000000000000000021 /* WelcomeSplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000021 /* WelcomeSplashView.swift */; };
+		D10000000000000000000022 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000022 /* AppTheme.swift */; };
+		D1000000000000000000001E /* AdBlockRules.json in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001E /* AdBlockRules.json */; };
+		D1000000000000000000001F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C1000000000000000000001F /* Assets.xcassets */; };
+		D10000000000000000000020 /* ReadabilityExtractor.js in Resources */ = {isa = PBXBuildFile; fileRef = C10000000000000000000020 /* ReadabilityExtractor.js */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000003 /* MediaHub.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MediaHub.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C10000000000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C10000000000000000000002 /* MainTabBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabBarController.swift; sourceTree = "<group>"; };
+		C10000000000000000000003 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		C10000000000000000000004 /* DatabaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseManager.swift; sourceTree = "<group>"; };
+		C10000000000000000000005 /* DatabaseModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseModels.swift; sourceTree = "<group>"; };
+		C10000000000000000000006 /* JSSandboxEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSSandboxEngine.swift; sourceTree = "<group>"; };
+		C10000000000000000000007 /* NetworkClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkClient.swift; sourceTree = "<group>"; };
+		C10000000000000000000008 /* NativeSheetModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeSheetModifier.swift; sourceTree = "<group>"; };
+		C10000000000000000000009 /* AudioPlayerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayerManager.swift; sourceTree = "<group>"; };
+		C1000000000000000000000A /* LRCParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LRCParser.swift; sourceTree = "<group>"; };
+		C1000000000000000000000B /* MetingConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetingConfig.swift; sourceTree = "<group>"; };
+		C1000000000000000000000C /* MetingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetingService.swift; sourceTree = "<group>"; };
+		C1000000000000000000000D /* FullPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullPlayerView.swift; sourceTree = "<group>"; };
+		C1000000000000000000000E /* MiniPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerView.swift; sourceTree = "<group>"; };
+		C1000000000000000000000F /* MusicHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicHomeView.swift; sourceTree = "<group>"; };
+		C10000000000000000000010 /* NovelBrowserViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NovelBrowserViewController.swift; sourceTree = "<group>"; };
+		C10000000000000000000011 /* NovelParserService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NovelParserService.swift; sourceTree = "<group>"; };
+		C10000000000000000000012 /* BookshelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookshelfView.swift; sourceTree = "<group>"; };
+		C10000000000000000000013 /* NovelReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NovelReaderView.swift; sourceTree = "<group>"; };
+		C10000000000000000000014 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C10000000000000000000015 /* CMSParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CMSParser.swift; sourceTree = "<group>"; };
+		C10000000000000000000016 /* JSVideoSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSVideoSource.swift; sourceTree = "<group>"; };
+		C10000000000000000000017 /* VideoAggregator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAggregator.swift; sourceTree = "<group>"; };
+		C10000000000000000000018 /* VideoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoModels.swift; sourceTree = "<group>"; };
+		C10000000000000000000019 /* HybridVideoPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HybridVideoPlayerView.swift; sourceTree = "<group>"; };
+		C1000000000000000000001A /* VideoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoDetailView.swift; sourceTree = "<group>"; };
+		C1000000000000000000001B /* VideoHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoHomeView.swift; sourceTree = "<group>"; };
+		C1000000000000000000001C /* VideoSourceManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSourceManagerView.swift; sourceTree = "<group>"; };
+		C1000000000000000000001D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C1000000000000000000001E /* AdBlockRules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = AdBlockRules.json; sourceTree = "<group>"; };
+		C1000000000000000000001F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C10000000000000000000020 /* ReadabilityExtractor.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = ReadabilityExtractor.js; sourceTree = "<group>"; };
+		C10000000000000000000021 /* WelcomeSplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeSplashView.swift; sourceTree = "<group>"; };
+		C10000000000000000000022 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000024 /* GRDB in Frameworks */,
+				A10000000000000000000025 /* SwiftSoup in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000003 /* MediaHub */,
+				B10000000000000000000002 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B10000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000003 /* MediaHub.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000003 /* MediaHub */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000004 /* App */,
+				B10000000000000000000005 /* Core */,
+				B1000000000000000000000A /* Modules */,
+				B10000000000000000000018 /* Resources */,
+				C1000000000000000000001D /* Info.plist */,
+			);
+			path = MediaHub;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000004 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000001 /* AppDelegate.swift */,
+				C10000000000000000000002 /* MainTabBarController.swift */,
+				C10000000000000000000003 /* SceneDelegate.swift */,
+				C10000000000000000000021 /* WelcomeSplashView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000005 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000006 /* Database */,
+				B10000000000000000000007 /* JSEngine */,
+				B10000000000000000000008 /* Network */,
+				B10000000000000000000009 /* UI */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000006 /* Database */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000004 /* DatabaseManager.swift */,
+				C10000000000000000000005 /* DatabaseModels.swift */,
+			);
+			path = Database;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000007 /* JSEngine */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000006 /* JSSandboxEngine.swift */,
+			);
+			path = JSEngine;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000008 /* Network */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000007 /* NetworkClient.swift */,
+			);
+			path = Network;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000009 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000008 /* NativeSheetModifier.swift */,
+				C10000000000000000000022 /* AppTheme.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000000A /* Modules */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000B /* Music */,
+				B1000000000000000000000E /* Reader */,
+				B10000000000000000000012 /* Settings */,
+				B10000000000000000000014 /* Video */,
+			);
+			path = Modules;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000000B /* Music */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000C /* Service */,
+				B1000000000000000000000D /* Views */,
+			);
+			path = Music;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000000C /* Service */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000009 /* AudioPlayerManager.swift */,
+				C1000000000000000000000A /* LRCParser.swift */,
+				C1000000000000000000000B /* MetingConfig.swift */,
+				C1000000000000000000000C /* MetingService.swift */,
+			);
+			path = Service;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000000D /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C1000000000000000000000D /* FullPlayerView.swift */,
+				C1000000000000000000000E /* MiniPlayerView.swift */,
+				C1000000000000000000000F /* MusicHomeView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000000E /* Reader */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000F /* Browser */,
+				B10000000000000000000010 /* Extractor */,
+				B10000000000000000000011 /* Views */,
+			);
+			path = Reader;
+			sourceTree = "<group>";
+		};
+		B1000000000000000000000F /* Browser */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000010 /* NovelBrowserViewController.swift */,
+			);
+			path = Browser;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000010 /* Extractor */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000011 /* NovelParserService.swift */,
+			);
+			path = Extractor;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000011 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000012 /* BookshelfView.swift */,
+				C10000000000000000000013 /* NovelReaderView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000012 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000013 /* Views */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000013 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000014 /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000014 /* Video */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000015 /* Engine */,
+				B10000000000000000000016 /* Player */,
+				B10000000000000000000017 /* Views */,
+			);
+			path = Video;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000015 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000015 /* CMSParser.swift */,
+				C10000000000000000000016 /* JSVideoSource.swift */,
+				C10000000000000000000017 /* VideoAggregator.swift */,
+				C10000000000000000000018 /* VideoModels.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000016 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				C10000000000000000000019 /* HybridVideoPlayerView.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000017 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				C1000000000000000000001A /* VideoDetailView.swift */,
+				C1000000000000000000001B /* VideoHomeView.swift */,
+				C1000000000000000000001C /* VideoSourceManagerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000018 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				C1000000000000000000001E /* AdBlockRules.json */,
+				C1000000000000000000001F /* Assets.xcassets */,
+				C10000000000000000000020 /* ReadabilityExtractor.js */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000002 /* MediaHub */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000013 /* Build configuration list for PBXNativeTarget "MediaHub" */;
+			buildPhases = (
+				A10000000000000000000004 /* Sources */,
+				A10000000000000000000005 /* Frameworks */,
+				A10000000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MediaHub;
+			packageProductDependencies = (
+				A10000000000000000000022 /* GRDB */,
+				A10000000000000000000023 /* SwiftSoup */,
+			);
+			productName = MediaHub;
+			productReference = A10000000000000000000003 /* MediaHub.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					A10000000000000000000002 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = A10000000000000000000010 /* Build configuration list for PBXProject "MediaHub" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B10000000000000000000001;
+			packageReferences = (
+				A10000000000000000000020 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				A10000000000000000000021 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
+			);
+			productRefGroup = B10000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000002 /* MediaHub */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A10000000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1000000000000000000001E /* AdBlockRules.json in Resources */,
+				D1000000000000000000001F /* Assets.xcassets in Resources */,
+				D10000000000000000000020 /* ReadabilityExtractor.js in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D10000000000000000000001 /* AppDelegate.swift in Sources */,
+				D10000000000000000000002 /* MainTabBarController.swift in Sources */,
+				D10000000000000000000003 /* SceneDelegate.swift in Sources */,
+				D10000000000000000000004 /* DatabaseManager.swift in Sources */,
+				D10000000000000000000005 /* DatabaseModels.swift in Sources */,
+				D10000000000000000000006 /* JSSandboxEngine.swift in Sources */,
+				D10000000000000000000007 /* NetworkClient.swift in Sources */,
+				D10000000000000000000008 /* NativeSheetModifier.swift in Sources */,
+				D10000000000000000000009 /* AudioPlayerManager.swift in Sources */,
+				D1000000000000000000000A /* LRCParser.swift in Sources */,
+				D1000000000000000000000B /* MetingConfig.swift in Sources */,
+				D1000000000000000000000C /* MetingService.swift in Sources */,
+				D1000000000000000000000D /* FullPlayerView.swift in Sources */,
+				D1000000000000000000000E /* MiniPlayerView.swift in Sources */,
+				D1000000000000000000000F /* MusicHomeView.swift in Sources */,
+				D10000000000000000000010 /* NovelBrowserViewController.swift in Sources */,
+				D10000000000000000000011 /* NovelParserService.swift in Sources */,
+				D10000000000000000000012 /* BookshelfView.swift in Sources */,
+				D10000000000000000000013 /* NovelReaderView.swift in Sources */,
+				D10000000000000000000014 /* SettingsView.swift in Sources */,
+				D10000000000000000000015 /* CMSParser.swift in Sources */,
+				D10000000000000000000016 /* JSVideoSource.swift in Sources */,
+				D10000000000000000000017 /* VideoAggregator.swift in Sources */,
+				D10000000000000000000018 /* VideoModels.swift in Sources */,
+				D10000000000000000000019 /* HybridVideoPlayerView.swift in Sources */,
+				D1000000000000000000001A /* VideoDetailView.swift in Sources */,
+				D1000000000000000000001B /* VideoHomeView.swift in Sources */,
+				D1000000000000000000001C /* VideoSourceManagerView.swift in Sources */,
+				D10000000000000000000021 /* WelcomeSplashView.swift in Sources */,
+				D10000000000000000000022 /* AppTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MediaHub/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qfbox.MediaHub;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MediaHub/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qfbox.MediaHub;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000010 /* Build configuration list for PBXProject "MediaHub" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000011 /* Debug */,
+				A10000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000013 /* Build configuration list for PBXNativeTarget "MediaHub" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000014 /* Debug */,
+				A10000000000000000000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A10000000000000000000020 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.24.0;
+			};
+		};
+		A10000000000000000000021 /* XCRemoteSwiftPackageReference "SwiftSoup" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/scinfu/SwiftSoup.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000022 /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000020 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+		A10000000000000000000023 /* SwiftSoup */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000021 /* XCRemoteSwiftPackageReference "SwiftSoup" */;
+			productName = SwiftSoup;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}
