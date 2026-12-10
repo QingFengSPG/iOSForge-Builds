@@ -560,6 +560,16 @@
           "issue_number": 1
         }
       ]
+    },
+    {
+      "timestamp": "2026-12-10T16:43:22+08:00",
+      "removed": [
+        {
+          "run_id": 48505819688,
+          "comment_id": 7580227631,
+          "issue_number": 1
+        }
+      ]
     }
   ],
   "build_results": [
