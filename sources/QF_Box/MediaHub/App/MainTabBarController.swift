@@ -326,6 +326,10 @@ final class MainTabBarController: UIViewController {
             AudioPlayerManager.shared.playNext(userInitiated: true)
         }
 
+        miniPlayerView.onTapClose = {
+            AudioPlayerManager.shared.stopAndClear()
+        }
+
         NotificationCenter.default.addObserver(
             forName: Notification.Name("QFOpenFullMusicPlayer"),
             object: nil,

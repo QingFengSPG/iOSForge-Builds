@@ -298,7 +298,11 @@ struct ShortVideoDetailView: View {
             }
 
             // 3. 相关推荐
-            if !relatedItems.isEmpty {
+            let visibleRelated = ShortVideoTagExclusionStore.filterExcluded(
+                relatedItems,
+                excludedTags: ShortVideoTagExclusionStore.loadExcludedTags()
+            )
+            if !visibleRelated.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("相关推荐")
                         .font(.headline)
@@ -308,7 +312,7 @@ struct ShortVideoDetailView: View {
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
-                            ForEach(relatedItems) { item in
+                            ForEach(visibleRelated) { item in
                                 NavigationLink {
                                     ShortVideoDetailView(summary: item, onSelectTag: onSelectTag)
                                 } label: {

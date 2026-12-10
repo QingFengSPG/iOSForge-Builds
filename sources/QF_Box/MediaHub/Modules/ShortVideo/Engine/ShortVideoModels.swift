@@ -239,3 +239,74 @@ struct ShortCommentItem: Identifiable, Hashable, Sendable {
     let createdAt: String
     let likeCount: Int
 }
+
+enum ShortVideoTagExclusionStore {
+    private static let storageKey = "qf_short_video_excluded_tags"
+
+    static func loadExcludedTags() -> [String] {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+              let decoded = try? JSONDecoder().decode([String].self, from: data) else {
+            return []
+        }
+        return normalize(decoded)
+    }
+
+    static func saveExcludedTags(_ tags: [String]) {
+        let normalized = normalize(tags)
+        if normalized.isEmpty {
+            UserDefaults.standard.removeObject(forKey: storageKey)
+        } else if let encoded = try? JSONEncoder().encode(normalized) {
+            UserDefaults.standard.set(encoded, forKey: storageKey)
+        }
+    }
+
+    static func containsTag(_ candidate: String, in list: [String]) -> Bool {
+        let trimmed = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return list.contains { $0.caseInsensitiveCompare(trimmed) == .orderedSame }
+    }
+
+    static func toggleTag(_ tagName: String, in current: [String]) -> [String] {
+        let trimmed = tagName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return current }
+        var updated = current
+        if let idx = updated.firstIndex(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+            updated.remove(at: idx)
+        } else {
+            updated.append(trimmed)
+        }
+        let normalized = normalize(updated)
+        saveExcludedTags(normalized)
+        return normalized
+    }
+
+    static func removeTag(_ tagName: String, from current: [String]) -> [String] {
+        let trimmed = tagName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return current }
+        let updated = current.filter { $0.caseInsensitiveCompare(trimmed) != .orderedSame }
+        let normalized = normalize(updated)
+        saveExcludedTags(normalized)
+        return normalized
+    }
+
+    static func filterExcluded(_ items: [ShortVideoItem], excludedTags: [String]) -> [ShortVideoItem] {
+        guard !excludedTags.isEmpty else { return items }
+        return items.filter { item in
+            !item.tags.contains { tag in
+                containsTag(tag, in: excludedTags)
+            }
+        }
+    }
+
+    private static func normalize(_ raw: [String]) -> [String] {
+        var result: [String] = []
+        for entry in raw {
+            let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            if !result.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) {
+                result.append(trimmed)
+            }
+        }
+        return result
+    }
+}

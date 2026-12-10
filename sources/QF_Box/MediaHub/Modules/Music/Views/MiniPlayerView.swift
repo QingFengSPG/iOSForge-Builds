@@ -5,6 +5,7 @@ final class MiniPlayerView: UIView {
     var onTapCard: (() -> Void)?
     var onTapPlayPause: (() -> Void)?
     var onTapNext: (() -> Void)?
+    var onTapClose: (() -> Void)?
 
     private var progressRatio: CGFloat = 0
     private var progressWidthConstraint: NSLayoutConstraint?
@@ -92,6 +93,20 @@ final class MiniPlayerView: UIView {
         button.translatesAutoresizingMaskIntoConstraints = false
         button.accessibilityLabel = "下一首"
         button.addTarget(self, action: #selector(handleNext), for: .touchUpInside)
+        return button
+    }()
+
+    private lazy var closeButton: UIButton = {
+        var config = UIButton.Configuration.plain()
+        config.image = UIImage(systemName: "xmark")
+        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+        config.baseForegroundColor = .secondaryLabel
+        config.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 6)
+
+        let button = UIButton(configuration: config)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.accessibilityLabel = "关闭悬浮播放栏"
+        button.addTarget(self, action: #selector(handleClose), for: .touchUpInside)
         return button
     }()
 
@@ -209,7 +224,7 @@ final class MiniPlayerView: UIView {
         textStack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         textStack.setContentHuggingPriority(.defaultLow, for: .horizontal)
 
-        let controlsStack = UIStackView(arrangedSubviews: [playPauseButton, nextButton])
+        let controlsStack = UIStackView(arrangedSubviews: [playPauseButton, nextButton, closeButton])
         controlsStack.axis = .horizontal
         controlsStack.spacing = 2
         controlsStack.alignment = .center
@@ -232,12 +247,14 @@ final class MiniPlayerView: UIView {
 
         NSLayoutConstraint.activate([
             contentStack.leadingAnchor.constraint(equalTo: blurView.contentView.leadingAnchor, constant: 10),
-            contentStack.trailingAnchor.constraint(equalTo: blurView.contentView.trailingAnchor, constant: -8),
+            contentStack.trailingAnchor.constraint(equalTo: blurView.contentView.trailingAnchor, constant: -6),
             contentStack.centerYAnchor.constraint(equalTo: blurView.contentView.centerYAnchor),
-            playPauseButton.widthAnchor.constraint(equalToConstant: 34),
-            playPauseButton.heightAnchor.constraint(equalToConstant: 34),
-            nextButton.widthAnchor.constraint(equalToConstant: 34),
-            nextButton.heightAnchor.constraint(equalToConstant: 34),
+            playPauseButton.widthAnchor.constraint(equalToConstant: 32),
+            playPauseButton.heightAnchor.constraint(equalToConstant: 32),
+            nextButton.widthAnchor.constraint(equalToConstant: 32),
+            nextButton.heightAnchor.constraint(equalToConstant: 32),
+            closeButton.widthAnchor.constraint(equalToConstant: 30),
+            closeButton.heightAnchor.constraint(equalToConstant: 30),
 
             progressTrackView.leadingAnchor.constraint(equalTo: blurView.contentView.leadingAnchor),
             progressTrackView.trailingAnchor.constraint(equalTo: blurView.contentView.trailingAnchor),
@@ -277,6 +294,10 @@ final class MiniPlayerView: UIView {
 
     @objc private func handleNext() {
         onTapNext?()
+    }
+
+    @objc private func handleClose() {
+        onTapClose?()
     }
 }
 

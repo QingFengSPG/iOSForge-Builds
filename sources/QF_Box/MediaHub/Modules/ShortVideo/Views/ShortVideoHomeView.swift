@@ -5,6 +5,7 @@ struct ShortVideoHomeView: View {
     @State private var selectedSort: String = ""
     @State private var selectedTag: ShortTagItem?
     @State private var selectedTagSort: String = "latest"
+    @State private var excludedTags: [String] = ShortVideoTagExclusionStore.loadExcludedTags()
 
     @State private var items: [ShortVideoItem] = []
     @State private var currentPage: Int = 1
@@ -54,8 +55,8 @@ struct ShortVideoHomeView: View {
                 Button {
                     openTagFilterSheet()
                 } label: {
-                    Image(systemName: selectedTag == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-                        .foregroundColor(selectedTag == nil ? .primary.opacity(0.82) : AppTheme.emerald)
+                    Image(systemName: (selectedTag == nil && excludedTags.isEmpty) ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+                        .foregroundColor(selectedTag != nil ? AppTheme.emerald : (!excludedTags.isEmpty ? .red : .primary.opacity(0.82)))
                 }
 
                 Button {
@@ -95,6 +96,10 @@ struct ShortVideoHomeView: View {
                 }
             }
 
+            if !excludedTags.isEmpty {
+                excludedTagsBanner
+            }
+
             ScrollView {
                 if isLoading && items.isEmpty {
                     HStack(spacing: 10) {
@@ -107,12 +112,12 @@ struct ShortVideoHomeView: View {
                     .padding(.top, 90)
                 } else if let errorMessage, items.isEmpty {
                     errorView(message: errorMessage)
-                } else if items.isEmpty {
+                } else if visibleItems.isEmpty {
                     emptyView
                 } else {
                     if isPostFeedLayout {
                         LazyVStack(spacing: 12) {
-                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
                                 NavigationLink {
                                     ShortVideoDetailView(summary: item) { tagName in
                                         applyTagFilter(ShortTagItem(name: tagName, slug: tagName))
@@ -122,7 +127,7 @@ struct ShortVideoHomeView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .onAppear {
-                                    if index >= items.count - 4 && hasMorePages && !isLoadingMore && !isLoading {
+                                    if index >= visibleItems.count - 4 && hasMorePages && !isLoadingMore && !isLoading {
                                         Task { await loadNextPage() }
                                     }
                                 }
@@ -133,7 +138,7 @@ struct ShortVideoHomeView: View {
                         .padding(.bottom, 26)
                     } else {
                         LazyVGrid(columns: gridColumns, spacing: 12) {
-                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                            ForEach(Array(visibleItems.enumerated()), id: \.element.id) { index, item in
                                 NavigationLink {
                                     ShortVideoDetailView(summary: item) { tagName in
                                         applyTagFilter(ShortTagItem(name: tagName, slug: tagName))
@@ -143,7 +148,7 @@ struct ShortVideoHomeView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .onAppear {
-                                    if index >= items.count - 6 && hasMorePages && !isLoadingMore && !isLoading {
+                                    if index >= visibleItems.count - 6 && hasMorePages && !isLoadingMore && !isLoading {
                                         Task { await loadNextPage() }
                                     }
                                 }
@@ -187,7 +192,7 @@ struct ShortVideoHomeView: View {
             .hidden()
         )
         .sheet(isPresented: $showingRankSheet) {
-            ShortVideoRankSheet { rankItem in
+            ShortVideoRankSheet(excludedTags: excludedTags) { rankItem in
                 navigatedHotItem = rankItem
                 showingRankSheet = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
@@ -200,10 +205,17 @@ struct ShortVideoHomeView: View {
                 catalog: tagCatalog,
                 isLoading: isTagCatalogLoading,
                 selectedTag: selectedTag,
+                excludedTags: excludedTags,
                 selectedSort: $selectedTagSort,
                 onSelectTag: { tag in
                     showingTagsSheet = false
                     applyTagFilter(tag)
+                },
+                onToggleExcludeTag: { tag in
+                    toggleExcludedTag(tag.name)
+                },
+                onClearExcludedTags: {
+                    clearExcludedTags()
                 },
                 onClearFilter: {
                     showingTagsSheet = false
@@ -354,17 +366,27 @@ struct ShortVideoHomeView: View {
             Button {
                 openTagFilterSheet()
             } label: {
+                let hasExclusion = !excludedTags.isEmpty
+                let hasTag = selectedTag != nil
                 HStack(spacing: 4) {
-                    Image(systemName: "line.3.horizontal.decrease")
+                    Image(systemName: hasExclusion && !hasTag ? "eye.slash" : "line.3.horizontal.decrease")
                         .font(.system(size: 11, weight: .semibold))
-                    Text("筛选")
+                    Text(hasExclusion ? "筛选·屏蔽\(excludedTags.count)" : "筛选")
                         .font(.system(size: 12.5, weight: .semibold))
                 }
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
-                .background(AppTheme.card, in: Capsule())
-                .overlay(Capsule().stroke(AppTheme.hairline, lineWidth: 0.8))
-                .foregroundColor(.primary.opacity(0.85))
+                .background(
+                    hasTag ? AppTheme.emeraldSoftFill : (hasExclusion ? Color.red.opacity(0.10) : AppTheme.card),
+                    in: Capsule()
+                )
+                .overlay(
+                    Capsule().stroke(
+                        hasTag ? AppTheme.emerald : (hasExclusion ? Color.red.opacity(0.45) : AppTheme.hairline),
+                        lineWidth: (hasTag || hasExclusion) ? 1.0 : 0.8
+                    )
+                )
+                .foregroundColor(hasTag ? AppTheme.emerald : (hasExclusion ? .red : .primary.opacity(0.85)))
             }
             .buttonStyle(.plain)
         }
@@ -476,16 +498,94 @@ struct ShortVideoHomeView: View {
         .padding(.horizontal, 24)
     }
 
+    private var visibleItems: [ShortVideoItem] {
+        ShortVideoTagExclusionStore.filterExcluded(items, excludedTags: excludedTags)
+    }
+
+    private var excludedTagsBanner: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    Image(systemName: "eye.slash.fill")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text("不展示:")
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundColor(.red)
+
+                ForEach(excludedTags, id: \.self) { tagName in
+                    Button {
+                        toggleExcludedTag(tagName)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text("#\(tagName)")
+                                .font(.caption.weight(.medium))
+                            Image(systemName: "xmark")
+                                .font(.system(size: 9, weight: .bold))
+                        }
+                        .foregroundColor(.red)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.red.opacity(0.10), in: Capsule())
+                        .overlay(Capsule().stroke(Color.red.opacity(0.35), lineWidth: 0.7))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button("恢复全部") {
+                    clearExcludedTags()
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundColor(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(AppTheme.card, in: Capsule())
+                .overlay(Capsule().stroke(AppTheme.hairline, lineWidth: 0.7))
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
+    }
+
     private var emptyView: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "play.square.stack")
+        VStack(spacing: 12) {
+            Image(systemName: (!items.isEmpty && !excludedTags.isEmpty) ? "eye.slash" : "play.square.stack")
                 .font(.system(size: 34, weight: .light))
                 .foregroundColor(.secondary)
-            Text("暂无相关短视频内容")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+            if !items.isEmpty && !excludedTags.isEmpty {
+                Text("当前已加载内容均包含被屏蔽标签（已隐藏 \(items.count) 条）")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 10) {
+                    if hasMorePages {
+                        Button("继续加载更多") {
+                            Task { await loadNextPage() }
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(AppTheme.emerald)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(AppTheme.emeraldSoftFill, in: Capsule())
+                    }
+                    Button("恢复已屏蔽标签") {
+                        clearExcludedTags()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(.red)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Color.red.opacity(0.10), in: Capsule())
+                }
+            } else {
+                Text("暂无相关短视频内容")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
         }
         .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
         .padding(.top, 80)
     }
 
@@ -499,9 +599,24 @@ struct ShortVideoHomeView: View {
     }
 
     private func applyTagFilter(_ tag: ShortTagItem) {
+        if ShortVideoTagExclusionStore.containsTag(tag.name, in: excludedTags) {
+            excludedTags = ShortVideoTagExclusionStore.removeTag(tag.name, from: excludedTags)
+        }
         isSearchMode = false
         selectedTag = tag
         Task { await reloadFeed(resetPage: true) }
+    }
+
+    private func toggleExcludedTag(_ tagName: String) {
+        excludedTags = ShortVideoTagExclusionStore.toggleTag(tagName, in: excludedTags)
+        if !excludedTags.isEmpty, visibleItems.count < 8, hasMorePages, !isLoading, !isLoadingMore {
+            Task { await loadNextPage() }
+        }
+    }
+
+    private func clearExcludedTags() {
+        excludedTags = []
+        ShortVideoTagExclusionStore.saveExcludedTags([])
     }
 
     private func openTagFilterSheet() {
@@ -531,10 +646,36 @@ struct ShortVideoHomeView: View {
         errorMessage = nil
 
         do {
-            let result = try await fetchPage(page: 1)
-            items = result.items
-            currentPage = result.page
-            hasMorePages = result.hasMore
+            var collected: [ShortVideoItem] = []
+            var seenIDs = Set<Int>()
+            var lastPage = 1
+            var more = true
+            var pagesFetched = 0
+
+            repeat {
+                let pageToLoad = pagesFetched == 0 ? 1 : (lastPage + 1)
+                let result: ShortVideoPage
+                if pagesFetched == 0 {
+                    result = try await fetchPage(page: pageToLoad)
+                } else {
+                    guard let nextResult = try? await fetchPage(page: pageToLoad) else {
+                        break
+                    }
+                    result = nextResult
+                }
+                let newItems = result.items.filter { seenIDs.insert($0.id).inserted }
+                collected.append(contentsOf: newItems)
+                lastPage = result.page
+                more = result.hasMore && !newItems.isEmpty
+                pagesFetched += 1
+            } while !excludedTags.isEmpty
+                && more
+                && pagesFetched < 3
+                && ShortVideoTagExclusionStore.filterExcluded(collected, excludedTags: excludedTags).count < 12
+
+            items = collected
+            currentPage = lastPage
+            hasMorePages = more
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -544,14 +685,28 @@ struct ShortVideoHomeView: View {
     private func loadNextPage() async {
         guard hasMorePages, !isLoadingMore else { return }
         isLoadingMore = true
-        let targetPage = currentPage + 1
+        var pagesFetched = 0
+        var existingIDs = Set(items.map(\.id))
+        var newlyVisibleCount = 0
+
         do {
-            let result = try await fetchPage(page: targetPage)
-            let existingIDs = Set(items.map(\.id))
-            let appended = result.items.filter { !existingIDs.contains($0.id) }
-            items.append(contentsOf: appended)
-            currentPage = result.page
-            hasMorePages = result.hasMore && !appended.isEmpty
+            while hasMorePages && pagesFetched < 3 {
+                let targetPage = currentPage + 1
+                let result = try await fetchPage(page: targetPage)
+                let appended = result.items.filter { existingIDs.insert($0.id).inserted }
+                items.append(contentsOf: appended)
+                currentPage = result.page
+                hasMorePages = result.hasMore && !appended.isEmpty
+                pagesFetched += 1
+
+                if excludedTags.isEmpty {
+                    break
+                }
+                newlyVisibleCount += ShortVideoTagExclusionStore.filterExcluded(appended, excludedTags: excludedTags).count
+                if newlyVisibleCount >= 6 {
+                    break
+                }
+            }
         } catch {
             // 分页加载失败静默保留当前列表
         }
@@ -766,12 +921,17 @@ private struct ShortPostFeedCard: View {
 
 private struct ShortVideoRankSheet: View {
     @Environment(\.dismiss) private var dismiss
+    let excludedTags: [String]
     let onSelect: (ShortVideoItem) -> Void
 
     @State private var selectedKind: ShortVideoRankKind = .hot
     @State private var items: [ShortVideoItem] = []
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
+
+    private var visibleItems: [ShortVideoItem] {
+        ShortVideoTagExclusionStore.filterExcluded(items, excludedTags: excludedTags)
+    }
 
     var body: some View {
         NavigationView {
@@ -803,7 +963,7 @@ private struct ShortVideoRankSheet: View {
                     Spacer()
                 } else {
                     List {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
+                        ForEach(Array(visibleItems.enumerated()), id: \.element.id) { idx, item in
                             Button {
                                 onSelect(item)
                             } label: {
@@ -889,14 +1049,26 @@ private struct ShortVideoRankSheet: View {
 
 // MARK: - Grouped Tag Filter Sheet
 
+private enum ShortTagFilterMode: String, CaseIterable, Identifiable {
+    case include = "只看标签"
+    case exclude = "屏蔽不看"
+
+    var id: String { rawValue }
+}
+
 private struct ShortVideoTagFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
     let catalog: ShortTagCatalog
     let isLoading: Bool
     let selectedTag: ShortTagItem?
+    let excludedTags: [String]
     @Binding var selectedSort: String
     let onSelectTag: (ShortTagItem) -> Void
+    let onToggleExcludeTag: (ShortTagItem) -> Void
+    let onClearExcludedTags: () -> Void
     let onClearFilter: () -> Void
+
+    @State private var filterMode: ShortTagFilterMode = .include
 
     private let columns = [
         GridItem(.adaptive(minimum: 84), spacing: 8)
@@ -914,24 +1086,59 @@ private struct ShortVideoTagFilterSheet: View {
                     }
                     .padding(.top, 60)
                 } else {
-                    VStack(alignment: .leading, spacing: 18) {
-                        HStack(spacing: 10) {
-                            Picker("排序", selection: $selectedSort) {
-                                Text("最新排序").tag("latest")
-                                Text("最热排序").tag("hot")
+                    VStack(alignment: .leading, spacing: 16) {
+                        Picker("筛选模式", selection: $filterMode) {
+                            ForEach(ShortTagFilterMode.allCases) { mode in
+                                Text(mode.rawValue).tag(mode)
                             }
-                            .pickerStyle(.segmented)
+                        }
+                        .pickerStyle(.segmented)
 
-                            if selectedTag != nil {
-                                Button("清除筛选") {
-                                    onClearFilter()
+                        if filterMode == .include {
+                            HStack(spacing: 10) {
+                                Picker("排序", selection: $selectedSort) {
+                                    Text("最新排序").tag("latest")
+                                    Text("最热排序").tag("hot")
                                 }
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(.red)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(Color.red.opacity(0.1), in: Capsule())
+                                .pickerStyle(.segmented)
+
+                                if selectedTag != nil {
+                                    Button("清除筛选") {
+                                        onClearFilter()
+                                    }
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundColor(.red)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.red.opacity(0.1), in: Capsule())
+                                }
                             }
+                        } else {
+                            HStack(spacing: 8) {
+                                Image(systemName: "eye.slash")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundColor(.red)
+                                Text("点击下方标签多选屏蔽，包含已选标签的视频将不再展示")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                Spacer(minLength: 4)
+                                if !excludedTags.isEmpty {
+                                    Button("清空屏蔽(\(excludedTags.count))") {
+                                        onClearExcludedTags()
+                                    }
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundColor(.red)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(Color.red.opacity(0.1), in: Capsule())
+                                }
+                            }
+                            .padding(10)
+                            .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(AppTheme.hairline, lineWidth: 0.7)
+                            )
                         }
 
                         if !catalog.hot.isEmpty {
@@ -946,11 +1153,11 @@ private struct ShortVideoTagFilterSheet: View {
                 }
             }
             .background(AppTheme.canvas.ignoresSafeArea())
-            .navigationTitle("按标签筛选")
+            .navigationTitle(filterMode == .include ? "按标签筛选" : "屏蔽不看标签")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("关闭") { dismiss() }
+                    Button(filterMode == .exclude ? "完成" : "关闭") { dismiss() }
                 }
             }
         }
@@ -964,26 +1171,48 @@ private struct ShortVideoTagFilterSheet: View {
 
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(tags) { tag in
-                    let isSelected = selectedTag?.id == tag.id || selectedTag?.name == tag.name
+                    let isIncluded = selectedTag?.id == tag.id || selectedTag?.name == tag.name
+                    let isExcluded = ShortVideoTagExclusionStore.containsTag(tag.name, in: excludedTags)
+                    let isHighlighted = filterMode == .include ? isIncluded : isExcluded
+
                     Button {
-                        onSelectTag(tag)
+                        if filterMode == .include {
+                            onSelectTag(tag)
+                        } else {
+                            onToggleExcludeTag(tag)
+                        }
                     } label: {
-                        Text(tag.count > 1 ? "#\(tag.name) · \(tag.count)" : "#\(tag.name)")
-                            .font(.caption.weight(isSelected ? .bold : .medium))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 9)
-                            .background(
-                                isSelected ? AppTheme.emerald : AppTheme.card,
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .stroke(isSelected ? AppTheme.emerald : AppTheme.hairline, lineWidth: 0.7)
-                            )
-                            .foregroundColor(isSelected ? .white : .primary)
+                        HStack(spacing: 3) {
+                            if isExcluded {
+                                Image(systemName: "eye.slash.fill")
+                                    .font(.system(size: 10, weight: .semibold))
+                            }
+                            Text(tag.count > 1 ? "#\(tag.name) · \(tag.count)" : "#\(tag.name)")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
+                        .font(.caption.weight(isHighlighted ? .bold : .medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 9)
+                        .background(
+                            filterMode == .exclude
+                                ? (isExcluded ? Color.red.opacity(0.14) : AppTheme.card)
+                                : (isIncluded ? AppTheme.emerald : AppTheme.card),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(
+                                    isExcluded ? Color.red.opacity(filterMode == .exclude ? 0.6 : 0.35) : (isIncluded ? AppTheme.emerald : AppTheme.hairline),
+                                    lineWidth: (isHighlighted || isExcluded) ? 1.0 : 0.7
+                                )
+                        )
+                        .foregroundColor(
+                            filterMode == .exclude
+                                ? (isExcluded ? .red : .primary)
+                                : (isIncluded ? .white : (isExcluded ? .secondary : .primary))
+                        )
                     }
                     .buttonStyle(.plain)
                 }
