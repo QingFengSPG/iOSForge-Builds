@@ -55,11 +55,11 @@
       "workflow_conclusion": "success"
     },
     {
-      "timestamp": "2026-12-10T13:16:36+08:00",
+      "timestamp": "2026-12-10T13:21:33+08:00",
       "cleanup_run_id": 48478264041,
-      "result": "waiting",
+      "result": "cleaned",
       "run_number": 24,
-      "managed_builds": 1,
+      "managed_builds": 0,
       "detail": "本轮只清理到期编译任务及旧清理检查。当前清理检查 #24 是本轮记录，留待下次检查回收；网页发布和其他工作流记录不在编译清理范围。"
     }
   ],
