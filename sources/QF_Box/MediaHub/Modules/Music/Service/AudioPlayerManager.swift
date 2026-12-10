@@ -764,7 +764,7 @@ final class AudioPlayerManager: ObservableObject {
 
     func deletePlaylist(_ playlistId: String) async {
         do {
-            try await DatabaseManager.shared.write { db in
+            _ = try await DatabaseManager.shared.write { db in
                 try MusicPlaylist.deleteOne(db, key: playlistId)
             }
             await refreshPlaylists()

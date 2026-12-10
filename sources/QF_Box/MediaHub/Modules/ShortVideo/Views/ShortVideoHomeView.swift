@@ -860,12 +860,7 @@ private struct ShortVideoRankSheet: View {
             .onChange(of: selectedKind) { _ in
                 Task { await loadRank() }
             }
-            .onChange(of: selectedTagSort) { _ in
-            if selectedTag != nil {
-                Task { await reloadFeed(resetPage: true) }
-            }
-        }
-        .task {
+            .task {
                 await loadRank()
             }
         }
