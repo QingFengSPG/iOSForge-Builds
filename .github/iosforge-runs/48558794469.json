@@ -19,5 +19,28 @@
     }
   ],
   "status": "success",
-  "completed_at": "2026-12-10T13:44:11Z"
+  "completed_at": "2026-12-10T13:44:11Z",
+  "cleanup_pending": {
+    "actions_record": true,
+    "result": {
+      "repository": "QingFengSPG/iOSForge-Builds",
+      "id": 48558794469,
+      "run_number": 35,
+      "name": "iOSForge · ipa · main · e14f65e8166eee03c2b67d77",
+      "display_title": "iOSForge · ipa · main · e14f65e8166eee03c2b67d77",
+      "path": ".github/workflows/build.yml",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_sha": "123352bb10c7f5053624b34944a876d123318d63",
+      "status": "completed",
+      "conclusion": "success",
+      "run_attempt": 1,
+      "request_id": "e14f65e8166eee03c2b67d77",
+      "build_type": "ipa",
+      "created_at": "2026-12-10T13:39:54Z",
+      "completed_at": "2026-12-10T13:44:21Z",
+      "archived": true,
+      "diagnostic_jobs": []
+    }
+  }
 }
