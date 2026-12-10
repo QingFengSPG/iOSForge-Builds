@@ -93,6 +93,16 @@
           "container_closed": true
         }
       ]
+    },
+    {
+      "timestamp": "2026-12-10T13:21:26+08:00",
+      "removed": [
+        {
+          "run_id": 48477733620,
+          "comment_id": 7575909614,
+          "issue_number": 1
+        }
+      ]
     }
   ],
   "build_results": [
