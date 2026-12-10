@@ -647,7 +647,7 @@ struct ShortVideoHomeView: View {
 
         do {
             var collected: [ShortVideoItem] = []
-            var seenIDs = Set<Int>()
+            var seenIDs = Set<String>()
             var lastPage = 1
             var more = true
             var pagesFetched = 0
