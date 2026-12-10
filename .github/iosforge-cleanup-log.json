@@ -617,6 +617,16 @@
           "issue_number": 1
         }
       ]
+    },
+    {
+      "timestamp": "2026-12-10T20:47:52+08:00",
+      "removed": [
+        {
+          "run_id": 48547572271,
+          "comment_id": 7586402649,
+          "issue_number": 1
+        }
+      ]
     }
   ],
   "build_results": [
