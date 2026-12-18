@@ -4,7 +4,7 @@
   "profile": "build-only",
   "files": {
     ".github/actions/setup-ios/action.yml": "a335cdec224c7e312d888b12e9c3e23f77561113bbe110a17ea66f624242621d",
-    ".github/scripts/cleanup.py": "e6de4687510e6d4309db93891116ccb38fc65c1c6644b704f12c6c196e441911",
+    ".github/scripts/cleanup.py": "50923df03eb370313c31ee3966cd27309b1950163f578a0a75fca767f9641d4f",
     ".github/scripts/publish_outputs.py": "beb2779b9510db7f777d96a1f263a2f737bea61fb20c36f1aac30b16d9ec51e4",
     ".github/scripts/site_config.py": "ef8fcabaa9b234843b6ed84153f8795e996fd6ae76e47432a4d629619f5dcac9",
     ".github/scripts/sync_upstream.py": "4e0565a0facfc01fd99b05c69ca6ecd61090e26b02740b684168848b075d9778",
@@ -29,10 +29,10 @@
     "iosforge/source_parts.py": "811b76e2c93a1ee2f05b12da5ce9946f0da1a3e8e1ddcb8368fe163da5a8f697",
     "pyproject.toml": "af80275f5c75b2b18aa0bb079ba6eb35191567c185eae45e5a101736aaa13b2e",
     "scripts/make_release.py": "247b60d607a025a0dcc922faed99c557df10308f7a85871be1c7c2a20543e1fc",
-    "scripts/make_starter.py": "3145e3dedf06942f6a682a248a1908daebab34929281063e45bfa05a105f1ff6"
+    "scripts/make_starter.py": "6796ce4976fe2b739598d0237a67879261bba2a11391086faf3ba9d2324b8acd"
   },
   "documentation": {
-    "docs/private-build.md": "9983468b11b001e94e035612cadd5cc305799274c103ece200066ba65266c070"
+    "docs/private-build.md": "0368764ccfe90c25657529f9fc1c29b6d83a3a6dd8c0244410701f90f5bf069b"
   },
-  "upstream_commit": "dd9fb987c99690582dab13ee5dc32dde625096a3"
+  "upstream_commit": "9f44d2588eeea687fa3066e657d128a7901f3fff"
 }
